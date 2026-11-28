@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from aegisscan.engines.sast_engine import scan_file_sast, strip_js_comments_and_static_strings
-from aegisscan.models import Severity
+from khopesh.engines.sast_engine import scan_file_sast, strip_js_comments_and_static_strings
+from khopesh.models import Severity
 
 
 def test_python_direct_sql_injection_detected(tmp_path: Path) -> None:
@@ -16,7 +16,7 @@ def test_python_direct_sql_injection_detected(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     findings = scan_file_sast(src, "db.py")
-    assert any(f.rule_id == "AEGIS-SAST-006" and f.severity == Severity.CRITICAL for f in findings)
+    assert any(f.rule_id == "KHOPESH-SAST-006" and f.severity == Severity.CRITICAL for f in findings)
 
 
 def test_python_sql_injection_via_variable_and_augassign_detected(tmp_path: Path) -> None:
@@ -35,7 +35,7 @@ def test_python_sql_injection_via_variable_and_augassign_detected(tmp_path: Path
         encoding="utf-8",
     )
     findings = scan_file_sast(src, "taint_db.py")
-    sql_lines = [f.line for f in findings if f.rule_id == "AEGIS-SAST-006"]
+    sql_lines = [f.line for f in findings if f.rule_id == "KHOPESH-SAST-006"]
     assert sql_lines == [3, 6, 8, 10]
 
 
@@ -79,9 +79,9 @@ def test_dynamic_command_injection_and_eval_detected(tmp_path: Path) -> None:
     )
     findings = scan_file_sast(src, "cmd.py")
     ids = [f.rule_id for f in findings]
-    assert ids.count("AEGIS-SAST-001") == 1  # constant eval("1 + 1") ignored, dynamic eval(expr) caught
-    assert ids.count("AEGIS-SAST-002") == 1
-    assert ids.count("AEGIS-SAST-003") == 1
+    assert ids.count("KHOPESH-SAST-001") == 1  # constant eval("1 + 1") ignored, dynamic eval(expr) caught
+    assert ids.count("KHOPESH-SAST-002") == 1
+    assert ids.count("KHOPESH-SAST-003") == 1
 
 
 def test_md5_cache_etag_checksum_ignored_while_password_hash_flagged(tmp_path: Path) -> None:
@@ -101,7 +101,7 @@ def test_md5_cache_etag_checksum_ignored_while_password_hash_flagged(tmp_path: P
     )
     findings = scan_file_sast(src, "hashing.py")
     assert len(findings) == 1
-    assert findings[0].rule_id == "AEGIS-SAST-007"
+    assert findings[0].rule_id == "KHOPESH-SAST-007"
     assert findings[0].line == 10
 
 
@@ -122,11 +122,11 @@ def test_python_deserialization_tls_debug_and_mktemp(tmp_path: Path) -> None:
     )
     findings = scan_file_sast(src, "misc_vulns.py")
     ids = [f.rule_id for f in findings]
-    assert ids.count("AEGIS-SAST-004") == 1
-    assert ids.count("AEGIS-SAST-005") == 1
-    assert ids.count("AEGIS-SAST-008") == 2
-    assert ids.count("AEGIS-SAST-009") == 1
-    assert ids.count("AEGIS-SAST-010") == 1
+    assert ids.count("KHOPESH-SAST-004") == 1
+    assert ids.count("KHOPESH-SAST-005") == 1
+    assert ids.count("KHOPESH-SAST-008") == 2
+    assert ids.count("KHOPESH-SAST-009") == 1
+    assert ids.count("KHOPESH-SAST-010") == 1
 
 
 def test_python_syntax_error_file_returns_empty_gracefully(tmp_path: Path) -> None:
@@ -168,8 +168,8 @@ def test_js_tsx_true_positives_detected_with_exact_lines(tmp_path: Path) -> None
     )
     findings = scan_file_sast(src, "VulnView.tsx")
     by_line = {f.line: f.rule_id for f in findings}
-    assert by_line[3] == "AEGIS-SAST-101"
-    assert by_line[4] == "AEGIS-SAST-102"
-    assert by_line[5] == "AEGIS-SAST-103"
-    assert by_line[6] == "AEGIS-SAST-104"
-    assert by_line[7] == "AEGIS-SAST-101"
+    assert by_line[3] == "KHOPESH-SAST-101"
+    assert by_line[4] == "KHOPESH-SAST-102"
+    assert by_line[5] == "KHOPESH-SAST-103"
+    assert by_line[6] == "KHOPESH-SAST-104"
+    assert by_line[7] == "KHOPESH-SAST-101"

@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 
-from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
+from khopesh.models import EngineCategory, Finding, ScanReport, Severity
 
 
 def evaluate_http_headers(
@@ -28,7 +28,7 @@ def evaluate_http_headers(
     if not is_https:
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-001",
+                rule_id="KHOPESH-WEB-001",
                 title="Unencrypted HTTP scheme used without HTTPS",
                 severity=Severity.HIGH,
                 category=EngineCategory.WEB,
@@ -44,7 +44,7 @@ def evaluate_http_headers(
     if tls_version and tls_version in ("SSLv3", "TLSv1", "TLSv1.1"):
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-002",
+                rule_id="KHOPESH-WEB-002",
                 title=f"Deprecated TLS protocol version negotiated ({tls_version})",
                 severity=Severity.HIGH,
                 category=EngineCategory.WEB,
@@ -61,7 +61,7 @@ def evaluate_http_headers(
     if is_https and "strict-transport-security" not in norm:
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-003",
+                rule_id="KHOPESH-WEB-003",
                 title="Missing Strict-Transport-Security (HSTS) header",
                 severity=Severity.MEDIUM,
                 category=EngineCategory.WEB,
@@ -78,7 +78,7 @@ def evaluate_http_headers(
     if not csp:
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-004",
+                rule_id="KHOPESH-WEB-004",
                 title="Missing Content-Security-Policy (CSP) header",
                 severity=Severity.MEDIUM,
                 category=EngineCategory.WEB,
@@ -93,7 +93,7 @@ def evaluate_http_headers(
     elif "'unsafe-eval'" in csp:
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-005",
+                rule_id="KHOPESH-WEB-005",
                 title="Content-Security-Policy permits 'unsafe-eval'",
                 severity=Severity.LOW,
                 category=EngineCategory.WEB,
@@ -110,7 +110,7 @@ def evaluate_http_headers(
     if "x-frame-options" not in norm and "frame-ancestors" not in csp.lower():
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-006",
+                rule_id="KHOPESH-WEB-006",
                 title="Missing Clickjacking protection (X-Frame-Options / frame-ancestors)",
                 severity=Severity.MEDIUM,
                 category=EngineCategory.WEB,
@@ -126,7 +126,7 @@ def evaluate_http_headers(
     if norm.get("x-content-type-options", "").lower() != "nosniff":
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-007",
+                rule_id="KHOPESH-WEB-007",
                 title="Missing X-Content-Type-Options: nosniff header",
                 severity=Severity.LOW,
                 category=EngineCategory.WEB,
@@ -143,7 +143,7 @@ def evaluate_http_headers(
     if re.search(r"/\d+\.\d+", server_hdr):
         findings.append(
             Finding(
-                rule_id="AEGIS-WEB-008",
+                rule_id="KHOPESH-WEB-008",
                 title=f"Server version banner disclosure ({server_hdr})",
                 severity=Severity.LOW,
                 category=EngineCategory.WEB,
@@ -164,7 +164,7 @@ def evaluate_http_headers(
         if missing:
             findings.append(
                 Finding(
-                    rule_id="AEGIS-WEB-009",
+                    rule_id="KHOPESH-WEB-009",
                     title=f"Cookie '{name_part}' missing security flags ({', '.join(missing)})",
                     severity=Severity.MEDIUM,
                     category=EngineCategory.WEB,
@@ -200,7 +200,7 @@ def audit_url_headers(url: str, timeout: float = 8.0) -> ScanReport:
         except OSError:
             tls_ver = None
 
-    req = urllib.request.Request(url, headers={"User-Agent": "AegisScan-ComplianceAuditor/1.0"}, method="GET")
+    req = urllib.request.Request(url, headers={"User-Agent": "Khopesh-ComplianceAuditor/1.0"}, method="GET")
     headers_dict: dict[str, str] = {}
     cookies: list[str] = []
     final_url = url

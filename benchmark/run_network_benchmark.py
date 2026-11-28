@@ -1,4 +1,4 @@
-"""Network service fingerprinting & CVE recall benchmark for AegisScan with optional Nmap comparison."""
+"""Network service fingerprinting & CVE recall benchmark for Khopesh with optional Nmap comparison."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from aegisscan.engines.netscan_engine import scan_network_targets  # noqa: E402
+from khopesh.engines.netscan_engine import scan_network_targets  # noqa: E402
 
 
 @dataclass(slots=True)
@@ -96,7 +96,7 @@ def _product_matches(expected: str, detected: str) -> bool:
         return False
     if exp == det or exp in det or det in exp:
         return True
-    # Common Nmap vs AegisScan naming equivalence (e.g., "Apache httpd" vs "Apache httpd", "PostgreSQL DB" vs "PostgreSQL")
+    # Common Nmap vs Khopesh naming equivalence (e.g., "Apache httpd" vs "Apache httpd", "PostgreSQL DB" vs "PostgreSQL")
     exp_tokens = set(exp.split())
     det_tokens = set(det.split())
     return bool(exp_tokens & det_tokens - {"server", "db", "http"})
@@ -135,7 +135,7 @@ def _summarize_pass(
     }
 
 
-def run_aegisscan_pass(
+def run_khopesh_pass(
     host: str,
     targets: list[TargetSpec],
     timeout: float,
@@ -201,7 +201,7 @@ def run_aegisscan_pass(
             )
         )
 
-    label = "AegisScan (offline)" if offline else "AegisScan (online NVD)"
+    label = "Khopesh (offline)" if offline else "Khopesh (online NVD)"
     return _summarize_pass(label, targets, results, report.duration_seconds)
 
 
@@ -281,7 +281,7 @@ def render_markdown(
     passes: list[dict[str, Any]],
 ) -> str:
     lines: list[str] = [
-        "# AegisScan Network Fingerprinting & CVE Benchmark Results",
+        "# Khopesh Network Fingerprinting & CVE Benchmark Results",
         "",
         f"- **Generated:** {datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}",
         f"- **Target Host:** `{host}` ({len(targets)} pinned container services)",
@@ -340,7 +340,7 @@ def render_markdown(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run AegisScan network fingerprinting & CVE benchmark.")
+    parser = argparse.ArgumentParser(description="Run Khopesh network fingerprinting & CVE benchmark.")
     parser.add_argument(
         "--ground-truth",
         type=Path,
@@ -359,10 +359,10 @@ def main(argv: list[str] | None = None) -> int:
     host = args.host or gt_host
 
     passes: list[dict[str, Any]] = [
-        run_aegisscan_pass(host, targets, timeout=args.timeout, offline=True),
+        run_khopesh_pass(host, targets, timeout=args.timeout, offline=True),
     ]
     if args.online:
-        passes.append(run_aegisscan_pass(host, targets, timeout=args.timeout, offline=False))
+        passes.append(run_khopesh_pass(host, targets, timeout=args.timeout, offline=False))
 
     nmap_version: str | None = None
     if not args.no_nmap:

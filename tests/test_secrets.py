@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from aegisscan.engines.secrets_engine import scan_file_secrets, shannon_entropy
+from khopesh.engines.secrets_engine import scan_file_secrets, shannon_entropy
 
 
 def test_shannon_entropy_math() -> None:
@@ -21,8 +21,8 @@ def test_detects_aws_and_next_public_secrets_with_redaction(tmp_path: Path) -> N
     )
     findings = scan_file_secrets(env_file, ".env.local")
     ids = {f.rule_id for f in findings}
-    assert "AEGIS-SEC-001" in ids
-    assert "AEGIS-SEC-006" in ids
+    assert "KHOPESH-SEC-001" in ids
+    assert "KHOPESH-SEC-006" in ids
     # Ensure full secret is redacted in snippet
     for f in findings:
         assert aws_key not in f.snippet
@@ -46,4 +46,4 @@ def test_detects_high_entropy_generic_secret(tmp_path: Path) -> None:
     )
     findings = scan_file_secrets(cfg, "settings.py")
     assert len(findings) == 1
-    assert findings[0].rule_id == "AEGIS-SEC-007"
+    assert findings[0].rule_id == "KHOPESH-SEC-007"

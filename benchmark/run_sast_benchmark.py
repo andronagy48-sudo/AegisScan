@@ -1,4 +1,4 @@
-"""SAST & Secrets benchmark runner for AegisScan with optional Bandit comparison."""
+"""SAST & Secrets benchmark runner for Khopesh with optional Bandit comparison."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from aegisscan.engines.sast_engine import scan_file_sast  # noqa: E402
-from aegisscan.engines.secrets_engine import scan_file_secrets  # noqa: E402
+from khopesh.engines.sast_engine import scan_file_sast  # noqa: E402
+from khopesh.engines.secrets_engine import scan_file_secrets  # noqa: E402
 
 EXPECT_RE = re.compile(r"^\s*(?:#|//)\s*EXPECT:\s*([A-Za-z0-9_-]+)\s*$")
 
@@ -122,7 +122,7 @@ def parse_ground_truth(file_path: Path) -> list[str]:
     return expected
 
 
-def run_aegisscan(files: list[Path], corpus_dir: Path) -> dict[str, list[ToolFinding]]:
+def run_khopesh(files: list[Path], corpus_dir: Path) -> dict[str, list[ToolFinding]]:
     by_file: dict[str, list[ToolFinding]] = {}
     for fp in files:
         rel = fp.relative_to(corpus_dir).as_posix()
@@ -251,7 +251,7 @@ def render_markdown(
     js_count: int,
 ) -> str:
     lines: list[str] = [
-        "# AegisScan SAST & Secrets Benchmark Results",
+        "# Khopesh SAST & Secrets Benchmark Results",
         "",
         f"- **Generated:** {datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}",
         f"- **Corpus:** {corpus_count} files ({py_count} Python, {js_count} JavaScript/TypeScript)",
@@ -261,12 +261,12 @@ def render_markdown(
         "| Tool | Scope | Files | TP | FP | FN | Precision | Recall | F1 |",
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         (
-            f"| AegisScan | All (Python + JS/TS) | {aegis_all.files_evaluated} | "
+            f"| Khopesh | All (Python + JS/TS) | {aegis_all.files_evaluated} | "
             f"{aegis_all.overall.tp} | {aegis_all.overall.fp} | {aegis_all.overall.fn} | "
             f"{_fmt_pct(aegis_all.overall.precision)} | {_fmt_pct(aegis_all.overall.recall)} | {_fmt_pct(aegis_all.overall.f1)} |"
         ),
         (
-            f"| AegisScan | Python only | {aegis_py.files_evaluated} | "
+            f"| Khopesh | Python only | {aegis_py.files_evaluated} | "
             f"{aegis_py.overall.tp} | {aegis_py.overall.fp} | {aegis_py.overall.fn} | "
             f"{_fmt_pct(aegis_py.overall.precision)} | {_fmt_pct(aegis_py.overall.recall)} | {_fmt_pct(aegis_py.overall.f1)} |"
         ),
@@ -282,7 +282,7 @@ def render_markdown(
     lines.extend(
         [
             "",
-            "## AegisScan Per-CWE Breakdown (All Files)",
+            "## Khopesh Per-CWE Breakdown (All Files)",
             "",
             "| CWE | TP | FP | FN | Precision | Recall | F1 |",
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -293,7 +293,7 @@ def render_markdown(
             f"| {cwe} | {m.tp} | {m.fp} | {m.fn} | {_fmt_pct(m.precision)} | {_fmt_pct(m.recall)} | {_fmt_pct(m.f1)} |"
         )
 
-    lines.extend(["", "## AegisScan Misses (False Negatives)", ""])
+    lines.extend(["", "## Khopesh Misses (False Negatives)", ""])
     if aegis_all.misses:
         lines.append("| File | Expected CWE | Missed |")
         lines.append("| --- | --- | ---: |")
@@ -302,7 +302,7 @@ def render_markdown(
     else:
         lines.append("None.")
 
-    lines.extend(["", "## AegisScan False Positives", ""])
+    lines.extend(["", "## Khopesh False Positives", ""])
     if aegis_all.false_positives:
         lines.append("| File | Reported CWE | Rule | Line | Snippet |")
         lines.append("| --- | --- | --- | ---: | --- |")
@@ -316,7 +316,7 @@ def render_markdown(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run AegisScan SAST + Secrets benchmark.")
+    parser = argparse.ArgumentParser(description="Run Khopesh SAST + Secrets benchmark.")
     parser.add_argument(
         "--corpus",
         type=Path,
@@ -338,9 +338,9 @@ def main(argv: list[str] | None = None) -> int:
     gt_all: dict[str, list[str]] = {p.relative_to(corpus_dir).as_posix(): parse_ground_truth(p) for p in files}
     gt_py: dict[str, list[str]] = {p.relative_to(corpus_dir).as_posix(): gt_all[p.relative_to(corpus_dir).as_posix()] for p in py_files}
 
-    aegis_findings = run_aegisscan(files, corpus_dir)
-    aegis_all = evaluate_tool("AegisScan (All)", gt_all, aegis_findings)
-    aegis_py = evaluate_tool("AegisScan (Python)", gt_py, aegis_findings)
+    aegis_findings = run_khopesh(files, corpus_dir)
+    aegis_all = evaluate_tool("Khopesh (All)", gt_all, aegis_findings)
+    aegis_py = evaluate_tool("Khopesh (Python)", gt_py, aegis_findings)
 
     bandit_ver: str | None = None
     bandit_py: EvalResult | None = None
@@ -365,8 +365,8 @@ def main(argv: list[str] | None = None) -> int:
                 "python_files": len(py_files),
                 "js_ts_files": len(js_files),
             },
-            "aegisscan_all": aegis_all.to_dict(),
-            "aegisscan_python": aegis_py.to_dict(),
+            "khopesh_all": aegis_all.to_dict(),
+            "khopesh_python": aegis_py.to_dict(),
             "bandit_python": bandit_py.to_dict() if bandit_py is not None else None,
             "bandit_version": bandit_ver,
         }

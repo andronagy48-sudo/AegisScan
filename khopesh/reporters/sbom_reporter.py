@@ -8,9 +8,9 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from aegisscan import __version__
-from aegisscan.engines.sca_engine import DependencyRef
-from aegisscan.models import Finding
+from khopesh import __version__
+from khopesh.engines.sca_engine import DependencyRef
+from khopesh.models import Finding
 
 
 def _build_purl(dep: DependencyRef) -> str:
@@ -44,9 +44,9 @@ def to_cyclonedx_json(
                 "version": dep.version,
                 "purl": purl,
                 "properties": [
-                    {"name": "aegisscan:ecosystem", "value": dep.ecosystem},
-                    {"name": "aegisscan:source_file", "value": dep.file_path},
-                    {"name": "aegisscan:specifier", "value": dep.operator},
+                    {"name": "khopesh:ecosystem", "value": dep.ecosystem},
+                    {"name": "khopesh:source_file", "value": dep.file_path},
+                    {"name": "khopesh:specifier", "value": dep.operator},
                 ],
             }
             pkg_to_bom_refs.setdefault((dep.ecosystem.lower(), dep.name.lower()), []).append(purl)
@@ -103,7 +103,7 @@ def to_cyclonedx_json(
             "tools": [
                 {
                     "vendor": "Andro Nagy",
-                    "name": "AegisScan",
+                    "name": "Khopesh",
                     "version": __version__,
                 }
             ],

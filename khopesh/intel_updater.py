@@ -1,4 +1,4 @@
-"""Authoritative vulnerability intelligence updater for AegisScan.
+"""Authoritative vulnerability intelligence updater for Khopesh.
 
 Downloads and normalizes vulnerability data from official public sources:
 - NIST NVD CVE API 2.0 (network services via CPE virtualMatchString)
@@ -29,12 +29,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from aegisscan.cve_intel import CPE_PRODUCT_MAP, DATA_FILE, PACKAGE_DATA_DIR, USER_DATA_DIR
-from aegisscan.engines.sca_engine import _normalize_pypi_name, _parse_osv_severity_and_cvss
+from khopesh.cve_intel import CPE_PRODUCT_MAP, DATA_FILE, PACKAGE_DATA_DIR, USER_DATA_DIR
+from khopesh.engines.sca_engine import _normalize_pypi_name, _parse_osv_severity_and_cvss
 
 Fetcher = Callable[[str, bytes | None, dict[str, str]], bytes]
 
-USER_AGENT = "AegisScan-IntelUpdater/1.2"
+USER_AGENT = "Khopesh-IntelUpdater/1.2"
 DEFAULT_TIMEOUT_SECONDS = 60
 MAX_RETRIES = 4
 RETRYABLE_HTTP_CODES = frozenset({403, 429, 500, 502, 503, 504})
@@ -1095,7 +1095,7 @@ def run_update(
         "generated_at": generated_at,
         "provenance": "authoritative",
         "sources": prev_sources,
-        "description": "AegisScan vulnerability database generated from authoritative sources (NIST NVD CVE API 2.0 and OSV.dev).",
+        "description": "Khopesh vulnerability database generated from authoritative sources (NIST NVD CVE API 2.0 and OSV.dev).",
         "network_services": new_services,
         "packages": new_packages,
     }
@@ -1145,10 +1145,10 @@ def run_update(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point for updating AegisScan's vulnerability intelligence databases."""
+    """CLI entry point for updating Khopesh's vulnerability intelligence databases."""
     parser = argparse.ArgumentParser(
-        prog="aegisscan-intel-updater",
-        description="Download and normalize AegisScan CVE, KEV, and EPSS databases from authoritative sources.",
+        prog="khopesh-intel-updater",
+        description="Download and normalize Khopesh CVE, KEV, and EPSS databases from authoritative sources.",
     )
     parser.add_argument(
         "--output-dir",

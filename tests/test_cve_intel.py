@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from aegisscan.cli import main
-from aegisscan.cve_intel import (
+from khopesh.cli import main
+from khopesh.cve_intel import (
     get_database_stats,
     load_cve_database,
     match_offline_service_cves,
@@ -47,7 +47,7 @@ def test_match_offline_service_cves_across_products() -> None:
 
 def test_live_nvd_cpe_query_parses_cvss_and_caches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fake_cache = tmp_path / "nvd_cache.json"
-    monkeypatch.setattr("aegisscan.cve_intel.CACHE_FILE", fake_cache)
+    monkeypatch.setattr("khopesh.cve_intel.CACHE_FILE", fake_cache)
 
     fake_nvd_payload = {
         "vulnerabilities": [
@@ -77,7 +77,7 @@ def test_live_nvd_cpe_query_parses_cvss_and_caches(tmp_path: Path, monkeypatch: 
         calls += 1
         return _FakeResp(json.dumps(fake_nvd_payload).encode("utf-8"))
 
-    monkeypatch.setattr("aegisscan.cve_intel.urllib.request.urlopen", _mock_urlopen)
+    monkeypatch.setattr("khopesh.cve_intel.urllib.request.urlopen", _mock_urlopen)
 
     warnings: list[str] = []
     res1 = query_nvd_cpe_live("nginx", "1.18.0", warnings_out=warnings)
@@ -94,12 +94,12 @@ def test_live_nvd_cpe_query_parses_cvss_and_caches(tmp_path: Path, monkeypatch: 
 
 
 def test_live_nvd_failure_records_warning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("aegisscan.cve_intel.CACHE_FILE", tmp_path / "empty_cache.json")
+    monkeypatch.setattr("khopesh.cve_intel.CACHE_FILE", tmp_path / "empty_cache.json")
 
     def _fail(*args: Any, **kwargs: Any) -> Any:
         raise urllib.error.URLError("NVD timeout")
 
-    monkeypatch.setattr("aegisscan.cve_intel.urllib.request.urlopen", _fail)
+    monkeypatch.setattr("khopesh.cve_intel.urllib.request.urlopen", _fail)
     warnings: list[str] = []
     assert query_nvd_cpe_live("OpenSSH", "9.0p1", warnings_out=warnings) == []
     assert len(warnings) == 1

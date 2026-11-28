@@ -1,1 +1,1 @@
-"""Unit and integration test suite for AegisScan."""
+"""Unit and integration test suite for Khopesh."""

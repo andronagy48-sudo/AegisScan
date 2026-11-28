@@ -1,4 +1,4 @@
-"""Command-line interface for AegisScan."""
+"""Command-line interface for Khopesh."""
 
 from __future__ import annotations
 
@@ -8,30 +8,30 @@ import sys
 import urllib.error
 from pathlib import Path
 
-from aegisscan import __version__
-from aegisscan.cve_intel import USER_DATA_DIR, clear_caches, get_database_metadata, get_database_stats
-from aegisscan.engines.headers_engine import audit_url_headers
-from aegisscan.engines.local_net_engine import audit_local_host
-from aegisscan.engines.netscan_engine import (
+from khopesh import __version__
+from khopesh.cve_intel import USER_DATA_DIR, clear_caches, get_database_metadata, get_database_stats
+from khopesh.engines.headers_engine import audit_url_headers
+from khopesh.engines.local_net_engine import audit_local_host
+from khopesh.engines.netscan_engine import (
     MAX_HOSTS_PER_SCAN,
     is_network_target,
     parse_ports,
     scan_network_targets,
 )
-from aegisscan.engines.sca_engine import DependencyRef
-from aegisscan.intel_updater import run_update
-from aegisscan.models import EngineCategory, ScanReport, Severity
-from aegisscan.orchestrator import collect_project_dependencies, run_scan
-from aegisscan.reporters.html_reporter import to_html_dashboard
-from aegisscan.reporters.sarif_reporter import to_sarif_json
-from aegisscan.reporters.sbom_reporter import to_cyclonedx_json
-from aegisscan.reporters.text_reporter import (
+from khopesh.engines.sca_engine import DependencyRef
+from khopesh.intel_updater import run_update
+from khopesh.models import EngineCategory, ScanReport, Severity
+from khopesh.orchestrator import collect_project_dependencies, run_scan
+from khopesh.reporters.html_reporter import to_html_dashboard
+from khopesh.reporters.sarif_reporter import to_sarif_json
+from khopesh.reporters.sbom_reporter import to_cyclonedx_json
+from khopesh.reporters.text_reporter import (
     format_terminal_summary,
     to_json_report,
     to_markdown_report,
 )
-from aegisscan.suppression import apply_baseline
-from aegisscan.threat_intel import clear_threat_intel_caches, get_threat_intel_stats
+from khopesh.suppression import apply_baseline
+from khopesh.threat_intel import clear_threat_intel_caches, get_threat_intel_stats
 
 
 def _parse_engines(raw: str) -> set[EngineCategory]:
@@ -57,7 +57,7 @@ def _add_report_args(p: argparse.ArgumentParser) -> None:
         "--baseline",
         metavar="FILE",
         default=None,
-        help="Path to a previous AegisScan JSON report; only report new findings not in the baseline",
+        help="Path to a previous Khopesh JSON report; only report new findings not in the baseline",
     )
     p.add_argument(
         "--fail-on",
@@ -112,14 +112,14 @@ def _emit_report_and_gate(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="aegisscan",
+        prog="khopesh",
         description=(
-            "AegisScan — Multi-engine security & network vulnerability scanner "
+            "Khopesh — Multi-engine security & network vulnerability scanner "
             "(SAST, Secrets, SCA/CVE, CISA KEV/EPSS, GitHub Actions CI/CD, Container Config, "
             "CycloneDX SBOM, PCAP Forensics, Host Exposure, IPv4/IPv6 NetScan, TLS/HTTP Headers)."
         ),
     )
-    parser.add_argument("--version", action="version", version=f"aegisscan {__version__}")
+    parser.add_argument("--version", action="version", version=f"khopesh {__version__}")
 
     sub = parser.add_subparsers(dest="command")
 
@@ -140,7 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="GLOB",
-        help="Additional file/directory glob pattern to exclude (repeatable; also reads .aegisignore)",
+        help="Additional file/directory glob pattern to exclude (repeatable; also reads .khopeshignore)",
     )
     scan_p.add_argument("--sbom", metavar="FILE", default=None, help="Write CycloneDX v1.5 JSON SBOM to FILE")
     scan_p.add_argument(
@@ -300,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
         st = get_database_stats()
         meta = get_database_metadata()
         ti = get_threat_intel_stats()
-        print(f"AegisScan v{__version__} — Hybrid CVE Intelligence Engine")
+        print(f"Khopesh v{__version__} — Hybrid CVE Intelligence Engine")
         print(f"  Database Schema / Provenance        : v{meta['schema_version']} ({meta['provenance']})")
         if meta["generated_at"]:
             print(f"  Database Generated At               : {meta['generated_at']}")
@@ -308,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  Built-in Network Service Signatures : {st['service_signatures']}")
         print(f"  Built-in Package (PyPI/npm) Rules   : {st['package_signatures']}")
         print(f"  Total Offline Signatures            : {st['total_signatures']} ({st['unique_cves']} unique CVEs across {st['covered_products']} products)")
-        print(f"  CISA KEV Local Catalog              : {ti['kev_count']} actively exploited CVEs" + (f" (v{ti['kev_version']})" if ti["kev_version"] else " (run `aegisscan update-db` to download)"))
+        print(f"  CISA KEV Local Catalog              : {ti['kev_count']} actively exploited CVEs" + (f" (v{ti['kev_version']})" if ti["kev_version"] else " (run `khopesh update-db` to download)"))
         print(f"  FIRST EPSS Local Scores             : {ti['epss_count']} CVEs" + (f" ({ti['epss_model']})" if ti["epss_model"] else " (live API enabled when online)"))
         print(f"  Live NIST NVD v2.0 CPE Mappings     : {st['nvd_cpe_mappings']} server products (250,000+ NVD CVEs online)")
         print("  Live OSV.dev Batch API              : Enabled by default for PyPI & npm dependencies")

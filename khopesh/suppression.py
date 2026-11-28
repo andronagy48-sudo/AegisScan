@@ -1,4 +1,4 @@
-"""Suppression, `.aegisignore` path filtering, and `--baseline` diffing for AegisScan."""
+"""Suppression, `.khopeshignore` path filtering, and `--baseline` diffing for Khopesh."""
 
 from __future__ import annotations
 
@@ -7,17 +7,17 @@ import json
 import re
 from pathlib import Path
 
-from aegisscan.models import Finding
+from khopesh.models import Finding
 
 # Matches inline suppression comments in Python/YAML/Shell (#), JS/TS (// or /* ... */)
 # Examples:
-#   # aegis: ignore
-#   # aegis: ignore[AEGIS-SAST-001, AEGIS-SAST-007]
-#   # aegis: ignore-next-line[AEGIS-GHA-*]
-#   // aegis: ignore[AEGIS-SAST-101]
-#   /* aegis: ignore */
+#   # khopesh: ignore
+#   # khopesh: ignore[KHOPESH-SAST-001, KHOPESH-SAST-007]
+#   # khopesh: ignore-next-line[KHOPESH-GHA-*]
+#   // khopesh: ignore[KHOPESH-SAST-101]
+#   /* khopesh: ignore */
 _INLINE_IGNORE_RE = re.compile(
-    r"(?:#|//|/\*)\s*aegis\s*:\s*(ignore(?:-next-line)?)(?:\s*\[\s*([^\]]+)\s*\])?",
+    r"(?:#|//|/\*)\s*khopesh\s*:\s*(ignore(?:-next-line)?)(?:\s*\[\s*([^\]]+)\s*\])?",
     re.IGNORECASE,
 )
 
@@ -25,9 +25,9 @@ _PURE_COMMENT_RE = re.compile(r"^\s*(?:#|//|/\*).*$")
 
 
 def load_ignore_patterns(root: Path, extra_patterns: list[str] | None = None) -> list[str]:
-    """Load glob patterns from `<root>/.aegisignore` plus any CLI `--exclude` patterns."""
+    """Load glob patterns from `<root>/.khopeshignore` plus any CLI `--exclude` patterns."""
     patterns: list[str] = []
-    ignore_file = (root if root.is_dir() else root.parent) / ".aegisignore"
+    ignore_file = (root if root.is_dir() else root.parent) / ".khopeshignore"
     if ignore_file.is_file():
         try:
             for raw in ignore_file.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -48,7 +48,7 @@ def load_ignore_patterns(root: Path, extra_patterns: list[str] | None = None) ->
 
 
 def is_path_ignored(rel_path: str, patterns: list[str]) -> bool:
-    """Return True if a POSIX relative path matches any `.aegisignore` or `--exclude` pattern."""
+    """Return True if a POSIX relative path matches any `.khopeshignore` or `--exclude` pattern."""
     if not patterns:
         return False
     norm = rel_path.replace("\\", "/").lstrip("./")
@@ -95,7 +95,7 @@ def _rule_matches_spec(rule_id: str, spec: str) -> bool:
 
 
 def parse_inline_suppressions(text: str) -> dict[int, list[str]]:
-    """Parse `# aegis: ignore[...]` directives into `{target_line_number: [rule_spec, ...]}`."""
+    """Parse `# khopesh: ignore[...]` directives into `{target_line_number: [rule_spec, ...]}`."""
     suppressions: dict[int, list[str]] = {}
     lines = text.splitlines()
     for lineno, line in enumerate(lines, start=1):
@@ -121,7 +121,7 @@ def filter_inline_suppressions(
     findings: list[Finding],
     base_dir: Path,
 ) -> tuple[list[Finding], int]:
-    """Drop findings suppressed via inline `# aegis: ignore[...]` comments in source files."""
+    """Drop findings suppressed via inline `# khopesh: ignore[...]` comments in source files."""
     if not findings:
         return [], 0
 
@@ -151,10 +151,10 @@ def filter_inline_suppressions(
 
 
 def load_baseline_keys(baseline_path: Path) -> tuple[set[str], set[str]]:
-    """Load stable baseline keys and exact fingerprints from a previous AegisScan JSON report."""
+    """Load stable baseline keys and exact fingerprints from a previous Khopesh JSON report."""
     raw = json.loads(baseline_path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or not isinstance(raw.get("findings"), list):
-        raise ValueError(f"Invalid AegisScan baseline JSON format: {baseline_path}")
+        raise ValueError(f"Invalid Khopesh baseline JSON format: {baseline_path}")
 
     stable_keys: set[str] = set()
     fingerprints: set[str] = set()

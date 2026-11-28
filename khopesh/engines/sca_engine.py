@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from aegisscan.cve_intel import load_cve_database, severity_from_cvss
-from aegisscan.models import EngineCategory, Finding, Severity
-from aegisscan.versioning import is_version_affected
+from khopesh.cve_intel import load_cve_database, severity_from_cvss
+from khopesh.models import EngineCategory, Finding, Severity
+from khopesh.versioning import is_version_affected
 
 REQ_SPEC_RE = re.compile(
     r"^\s*([A-Za-z0-9_.\-]+)(?:\[[^\]]+\])?\s*(===|==|~=|<=|>=|<)\s*([0-9][A-Za-z0-9_.\-]*)"
@@ -393,7 +393,7 @@ def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
         if dep.operator == ">=":
             findings.append(
                 Finding(
-                    rule_id="AEGIS-SCA-003",
+                    rule_id="KHOPESH-SCA-003",
                     title=f"Unpinned floor `{dep.name}>={dep.version}` permits vulnerable versions (< {fixed_ver}, {cve_id})",
                     severity=Severity.MEDIUM,
                     category=EngineCategory.SCA,
@@ -411,7 +411,7 @@ def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
         else:
             findings.append(
                 Finding(
-                    rule_id="AEGIS-SCA-001",
+                    rule_id="KHOPESH-SCA-001",
                     title=f"Vulnerable dependency: {dep.name} {dep.version} ({cve_id})",
                     severity=sev,
                     category=EngineCategory.SCA,
@@ -447,7 +447,7 @@ def _query_osv_batch(
     req = urllib.request.Request(
         "https://api.osv.dev/v1/querybatch",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": "AegisScan/1.1"},
+        headers={"Content-Type": "application/json", "User-Agent": "Khopesh/1.1"},
         method="POST",
     )
 
@@ -476,7 +476,7 @@ def _query_osv_batch(
             summary = str(v.get("summary") or f"Known vulnerability ({cve_id}) in {dep.name} {dep.version}.")
             findings.append(
                 Finding(
-                    rule_id="AEGIS-SCA-002",
+                    rule_id="KHOPESH-SCA-002",
                     title=f"Vulnerable dependency: {dep.name} {dep.version} ({cve_id})",
                     severity=sev,
                     category=EngineCategory.SCA,

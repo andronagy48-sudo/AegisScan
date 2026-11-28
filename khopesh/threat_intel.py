@@ -11,10 +11,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from aegisscan.cve_intel import resolve_data_file
-from aegisscan.models import Finding
+from khopesh.cve_intel import resolve_data_file
+from khopesh.models import Finding
 
-EPSS_LIVE_CACHE_FILE = Path.home() / ".aegisscan" / "epss_live_cache.json"
+EPSS_LIVE_CACHE_FILE = Path.home() / ".khopesh" / "epss_live_cache.json"
 EPSS_CACHE_TTL_SECONDS = 86400  # 24 hours
 
 
@@ -31,7 +31,7 @@ def _read_json_dict(path: Path) -> dict[str, Any]:
 
 @lru_cache(maxsize=4)
 def load_kev_catalog(custom_path: str | None = None) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
-    """Load local `kev.json` catalog (populated by `aegisscan update-db`)."""
+    """Load local `kev.json` catalog (populated by `khopesh update-db`)."""
     path = Path(custom_path) if custom_path else resolve_data_file("kev.json")
     raw = _read_json_dict(path)
     cves_raw = raw.get("cves", {})
@@ -50,7 +50,7 @@ def load_kev_catalog(custom_path: str | None = None) -> tuple[dict[str, dict[str
 
 @lru_cache(maxsize=4)
 def load_epss_scores(custom_path: str | None = None) -> tuple[dict[str, tuple[float, float]], dict[str, str]]:
-    """Load local `epss.json` score map (populated by `aegisscan update-db`)."""
+    """Load local `epss.json` score map (populated by `khopesh update-db`)."""
     path = Path(custom_path) if custom_path else resolve_data_file("epss.json")
     raw = _read_json_dict(path)
     scores_raw = raw.get("scores", {})
@@ -119,13 +119,13 @@ def query_epss_live(
         for idx in range(0, len(missing), 40):
             chunk = missing[idx : idx + 40]
             url = "https://api.first.org/data/v1/epss?" + urllib.parse.urlencode({"cve": ",".join(chunk)})
-            req = urllib.request.Request(url, headers={"User-Agent": "AegisScan-ThreatIntel/1.2"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Khopesh-ThreatIntel/1.2"})
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
                     payload = json.loads(resp.read().decode("utf-8"))
             except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
                 if warnings_out is not None:
-                    msg = f"Live FIRST EPSS API unavailable ({exc}); run `aegisscan update-db` for offline KEV/EPSS enrichment."
+                    msg = f"Live FIRST EPSS API unavailable ({exc}); run `khopesh update-db` for offline KEV/EPSS enrichment."
                     if msg not in warnings_out:
                         warnings_out.append(msg)
                 break

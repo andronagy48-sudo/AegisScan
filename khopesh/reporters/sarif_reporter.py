@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from aegisscan import __version__
-from aegisscan.models import ScanReport
+from khopesh import __version__
+from khopesh.models import ScanReport
 
 
 def to_sarif_json(report: ScanReport) -> str:
@@ -66,7 +66,7 @@ def to_sarif_json(report: ScanReport) -> str:
             {
                 "tool": {
                     "driver": {
-                        "name": "AegisScan",
+                        "name": "Khopesh",
                         "version": __version__,
                         "informationUri": "https://andro-dev.com/",
                         "rules": list(rules_map.values()),

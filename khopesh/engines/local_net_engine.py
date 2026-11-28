@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
+from khopesh.models import EngineCategory, Finding, ScanReport, Severity
 
 HIGH_RISK_PORTS: dict[int, tuple[str, Severity, str, str]] = {
     21: ("FTP", Severity.CRITICAL, "Plaintext FTP service listening on wildcard interface.", "Stop the FTP daemon or replace with SFTP (port 22) restricted by host firewall."),
@@ -226,7 +226,7 @@ def evaluate_endpoint_posture(
         disabled_str = ", ".join(fw.get("disabled_profiles", [])) or "Host Firewall"
         findings.append(
             Finding(
-                rule_id="AEGIS-HOST-FW-001",
+                rule_id="KHOPESH-HOST-FW-001",
                 title=f"Host firewall disabled on profile(s): {disabled_str}",
                 severity=Severity.HIGH,
                 category=EngineCategory.NETWORK,
@@ -259,7 +259,7 @@ def evaluate_endpoint_posture(
                 seen_keys.add(key)
                 findings.append(
                     Finding(
-                        rule_id="AEGIS-HOST-EDR-001",
+                        rule_id="KHOPESH-HOST-EDR-001",
                         title=f"Suspicious Bind-Shell listener: {e.proc_label} on TCP/{e.local_port}",
                         severity=Severity.CRITICAL,
                         category=EngineCategory.NETWORK,
@@ -288,7 +288,7 @@ def evaluate_endpoint_posture(
                 seen_keys.add(key)
                 findings.append(
                     Finding(
-                        rule_id="AEGIS-HOST-EDR-002",
+                        rule_id="KHOPESH-HOST-EDR-002",
                         title=f"Potential Reverse-Shell connection: {e.proc_label} -> {e.remote_addr}:{e.remote_port}",
                         severity=Severity.CRITICAL,
                         category=EngineCategory.NETWORK,
@@ -316,7 +316,7 @@ def evaluate_endpoint_posture(
                 c2_desc = SUSPICIOUS_C2_PORTS[c2_port]
                 findings.append(
                     Finding(
-                        rule_id=f"AEGIS-HOST-C2-{c2_port}",
+                        rule_id=f"KHOPESH-HOST-C2-{c2_port}",
                         title=f"Suspicious C2 / Backdoor port TCP/{c2_port} active ({e.proc_label})",
                         severity=Severity.CRITICAL,
                         category=EngineCategory.NETWORK,
@@ -350,7 +350,7 @@ def evaluate_endpoint_posture(
             ):
                 findings.append(
                     Finding(
-                        rule_id=f"AEGIS-HOST-FW-PROTECTED-{e.local_port}",
+                        rule_id=f"KHOPESH-HOST-FW-PROTECTED-{e.local_port}",
                         title=f"Firewall-protected local {svc} listener on {e.local_addr}:{e.local_port} ({e.proc_label})",
                         severity=Severity.INFO,
                         category=EngineCategory.NETWORK,
@@ -368,7 +368,7 @@ def evaluate_endpoint_posture(
             else:
                 findings.append(
                     Finding(
-                        rule_id=f"AEGIS-HOST-{e.local_port}",
+                        rule_id=f"KHOPESH-HOST-{e.local_port}",
                         title=f"Wildcard network exposure: {svc} listening on {e.local_addr}:{e.local_port} ({e.proc_label})",
                         severity=sev,
                         category=EngineCategory.NETWORK,

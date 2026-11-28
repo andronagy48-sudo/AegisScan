@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from aegisscan.engines.config_engine import scan_file_config
-from aegisscan.engines.sca_engine import OFFLINE_ADVISORIES, parse_dependencies, scan_dependencies_sca
-from aegisscan.models import Severity
+from khopesh.engines.config_engine import scan_file_config
+from khopesh.engines.sca_engine import OFFLINE_ADVISORIES, parse_dependencies, scan_dependencies_sca
+from khopesh.models import Severity
 
 
 def test_offline_advisory_db_expanded_size() -> None:
@@ -35,10 +35,10 @@ def test_sca_parses_requirements_specifiers_and_floors(tmp_path: Path) -> None:
 
     findings = scan_dependencies_sca(deps, offline=True)
     by_rule_cve = {(f.rule_id, f.cve): f for f in findings}
-    assert ("AEGIS-SCA-001", "CVE-2020-14343") in by_rule_cve
-    assert by_rule_cve[("AEGIS-SCA-001", "CVE-2020-14343")].severity == Severity.CRITICAL
-    assert ("AEGIS-SCA-003", "CVE-2024-35195") in by_rule_cve  # >=2.25.0 floor flagged as MEDIUM
-    assert ("AEGIS-SCA-001", "CVE-2023-50447") in by_rule_cve  # pillow~=10.1.0
+    assert ("KHOPESH-SCA-001", "CVE-2020-14343") in by_rule_cve
+    assert by_rule_cve[("KHOPESH-SCA-001", "CVE-2020-14343")].severity == Severity.CRITICAL
+    assert ("KHOPESH-SCA-003", "CVE-2024-35195") in by_rule_cve  # >=2.25.0 floor flagged as MEDIUM
+    assert ("KHOPESH-SCA-001", "CVE-2023-50447") in by_rule_cve  # pillow~=10.1.0
     assert not any("flask" in f.title.lower() for f in findings)
 
 
@@ -154,7 +154,7 @@ def test_osv_online_parses_varying_severities_and_cvss(tmp_path: Path, monkeypat
             self.close()
 
     monkeypatch.setattr(
-        "aegisscan.engines.sca_engine.urllib.request.urlopen",
+        "khopesh.engines.sca_engine.urllib.request.urlopen",
         lambda *a, **kw: _FakeHTTPResp(json.dumps(fake_osv_response).encode("utf-8")),
     )
 
@@ -177,7 +177,7 @@ def test_osv_network_failure_emits_explicit_warning_instead_of_silent_pass(
     def _fail_urlopen(*args: Any, **kwargs: Any) -> Any:
         raise urllib.error.URLError("Name or service not known")
 
-    monkeypatch.setattr("aegisscan.engines.sca_engine.urllib.request.urlopen", _fail_urlopen)
+    monkeypatch.setattr("khopesh.engines.sca_engine.urllib.request.urlopen", _fail_urlopen)
 
     warnings: list[str] = []
     findings = scan_dependencies_sca(deps, offline=False, warnings_out=warnings)
@@ -196,7 +196,7 @@ def test_dockerfile_compose_and_web_config_rules(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     df_ids = {f.rule_id for f in scan_file_config(df, "Dockerfile")}
-    assert {"AEGIS-CFG-001", "AEGIS-CFG-002", "AEGIS-CFG-003", "AEGIS-CFG-004"}.issubset(df_ids)
+    assert {"KHOPESH-CFG-001", "KHOPESH-CFG-002", "KHOPESH-CFG-003", "KHOPESH-CFG-004"}.issubset(df_ids)
 
     # Hardened Dockerfile with pinned tag and non-root USER produces 0 findings
     df_clean = tmp_path / "Dockerfile.prod"
@@ -220,4 +220,4 @@ def test_dockerfile_compose_and_web_config_rules(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     web_ids = {f.rule_id for f in scan_file_config(web_cfg, "nginx.conf")}
-    assert web_ids == {"AEGIS-CFG-007", "AEGIS-CFG-008"}
+    assert web_ids == {"KHOPESH-CFG-007", "KHOPESH-CFG-008"}

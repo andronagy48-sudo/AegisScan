@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from aegisscan import __version__
-from aegisscan.models import ScanReport
+from khopesh import __version__
+from khopesh.models import ScanReport
 
 ANSI = {
     "RESET": "\033[0m",
@@ -28,7 +28,7 @@ def to_markdown_report(report: ScanReport) -> str:
     counts = report.counts_by_severity
     unit_label = "Ports Probed" if report.host_profiles else "Files Scanned"
     lines = [
-        "# AegisScan Security Assessment Report",
+        "# Khopesh Security Assessment Report",
         "",
         f"- **Target:** `{report.target_path}`",
         f"- **Scanned At:** `{report.scanned_at}`",
@@ -113,7 +113,7 @@ def format_terminal_summary(report: ScanReport, color: bool = True) -> str:
     unit_label = "Ports Probed  " if report.host_profiles else "Files Scanned "
     out: list[str] = [
         f"{c('BOLD')}======================================================================{c('RESET')}",
-        f"{c('BOLD')}  AegisScan v{__version__} — Multi-Engine Vulnerability Assessment{c('RESET')}",
+        f"{c('BOLD')}  Khopesh v{__version__} — Multi-Engine Vulnerability Assessment{c('RESET')}",
         f"{c('BOLD')}======================================================================{c('RESET')}",
         f"  Target        : {report.target_path}",
         f"  Engines       : {', '.join(report.engines_enabled)}",

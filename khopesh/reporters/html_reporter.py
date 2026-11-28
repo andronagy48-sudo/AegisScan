@@ -6,8 +6,8 @@ import html
 import json
 from typing import Any
 
-from aegisscan import __version__
-from aegisscan.models import ScanReport
+from khopesh import __version__
+from khopesh.models import ScanReport
 
 
 def safe_json_for_html_script(value: Any) -> str:
@@ -90,7 +90,7 @@ def to_html_dashboard(report: ScanReport) -> str:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';" />
-  <title>AegisScan Security Report &mdash; {html.escape(report.target_path)}</title>
+  <title>Khopesh Security Report &mdash; {html.escape(report.target_path)}</title>
   <style>
     :root {{
       --bg: #070b14; --card: #101726; --soft: #0c1220; --border: #1f2b45;
@@ -132,7 +132,7 @@ def to_html_dashboard(report: ScanReport) -> str:
   <div class="wrap">
     <header class="card top">
       <div>
-        <div class="brand">AegisScan v{html.escape(__version__)} &middot; Executive Security Report</div>
+        <div class="brand">Khopesh v{html.escape(__version__)} &middot; Executive Security Report</div>
         <h1>Target: {html.escape(report.target_path)}</h1>
         <div class="meta">Scanned {report.files_scanned} {unit_word} in {report.duration_seconds:.2f}s &middot; {html.escape(report.scanned_at)} &middot; Engines: {html.escape(", ".join(report.engines_enabled))}</div>
       </div>

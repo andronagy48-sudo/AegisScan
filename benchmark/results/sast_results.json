@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-11-28T16:30:39Z",
+  "generated_at": "2026-11-28T16:35:15Z",
   "corpus": {
     "total_files": 61,
     "python_files": 48,
     "js_ts_files": 13
   },
-  "aegisscan_all": {
-    "tool": "AegisScan (All)",
+  "khopesh_all": {
+    "tool": "Khopesh (All)",
     "files_evaluated": 61,
     "overall": {
       "tp": 31,
@@ -147,28 +147,28 @@
       {
         "file": "js_xss_hard_dompurify_safe.js",
         "cwe": "CWE-79",
-        "rule_id": "AEGIS-SAST-101",
+        "rule_id": "KHOPESH-SAST-101",
         "line": 3,
         "snippet": "el.innerHTML = DOMPurify.sanitize(userHtml);"
       },
       {
         "file": "py_cmdi_hard_shlex_quote_safe.py",
         "cwe": "CWE-78",
-        "rule_id": "AEGIS-SAST-003",
+        "rule_id": "KHOPESH-SAST-003",
         "line": 8,
         "snippet": "subprocess.run(f\"echo {shlex.quote(message)}\", shell=True, check=True)"
       },
       {
         "file": "py_sqli_hard_sanitizer_safe.py",
         "cwe": "CWE-89",
-        "rule_id": "AEGIS-SAST-006",
+        "rule_id": "KHOPESH-SAST-006",
         "line": 12,
         "snippet": "cur.execute(f\"SELECT id, username FROM users ORDER BY {sort_col}\")"
       }
     ]
   },
-  "aegisscan_python": {
-    "tool": "AegisScan (Python)",
+  "khopesh_python": {
+    "tool": "Khopesh (Python)",
     "files_evaluated": 48,
     "overall": {
       "tp": 24,
@@ -301,14 +301,14 @@
       {
         "file": "py_cmdi_hard_shlex_quote_safe.py",
         "cwe": "CWE-78",
-        "rule_id": "AEGIS-SAST-003",
+        "rule_id": "KHOPESH-SAST-003",
         "line": 8,
         "snippet": "subprocess.run(f\"echo {shlex.quote(message)}\", shell=True, check=True)"
       },
       {
         "file": "py_sqli_hard_sanitizer_safe.py",
         "cwe": "CWE-89",
-        "rule_id": "AEGIS-SAST-006",
+        "rule_id": "KHOPESH-SAST-006",
         "line": 12,
         "snippet": "cur.execute(f\"SELECT id, username FROM users ORDER BY {sort_col}\")"
       }

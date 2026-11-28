@@ -1,10 +1,10 @@
-"""Unit tests for normalized version parsing and range comparison (`aegisscan.versioning`)."""
+"""Unit tests for normalized version parsing and range comparison (`khopesh.versioning`)."""
 
 from __future__ import annotations
 
 import pytest
 
-from aegisscan.versioning import compare_versions, is_version_affected, parse_version_key
+from khopesh.versioning import compare_versions, is_version_affected, parse_version_key
 
 
 @pytest.mark.parametrize(

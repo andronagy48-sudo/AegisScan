@@ -1,6 +1,6 @@
-# AegisScan Accuracy Benchmark
+# Khopesh Accuracy Benchmark
 
-This directory contains a reproducible benchmark suite for measuring AegisScan's real-world accuracy across two domains:
+This directory contains a reproducible benchmark suite for measuring Khopesh's real-world accuracy across two domains:
 
 1. **SAST & Secrets (`benchmark/sast_corpus/` + `benchmark/run_sast_benchmark.py`)**: A 61-file labeled corpus (48 Python, 13 JavaScript/TypeScript) measuring precision, recall, and F1 per CWE and overall, with optional side-by-side comparison against [Bandit](https://bandit.readthedocs.io/) on the Python subset.
 2. **Network Fingerprinting & CVE Recall (`benchmark/docker-compose.yml` + `benchmark/ground_truth.json` + `benchmark/run_network_benchmark.py`)**: Six version-pinned official Docker images bound exclusively to `127.0.0.1`, measuring service detection rate, exact version accuracy, and must-detect CVE recall, with optional side-by-side comparison against `nmap -sV`.
@@ -30,7 +30,7 @@ docker compose -f benchmark/docker-compose.yml down -v
 ```
 
 Options:
-- `--online`: Runs a second AegisScan pass with `offline=False` (live NIST NVD v2.0 CPE API lookup) in addition to the default offline pass.
+- `--online`: Runs a second Khopesh pass with `offline=False` (live NIST NVD v2.0 CPE API lookup) in addition to the default offline pass.
 - `--timeout SECONDS`: Per-port TCP probe timeout (default `2.5`).
 - `--no-nmap`: Skip side-by-side `nmap -sV -Pn` comparison even when `nmap` is installed.
 
@@ -49,7 +49,7 @@ The GitHub Actions workflow in `.github/workflows/benchmark.yml` runs both bench
 
 - **Service Detection Rate**: Fraction of target ports where the scanner reports the port open and identifies the expected product.
 - **Exact Version Accuracy**: Evaluated only on targets where `expected_version` is non-null (services that advertise their version over the wire without authentication: `httpd:2.4.49`, `nginx:1.20.0`, `mysql:5.7.30`). Services that do not advertise versions in pre-auth banners (`redis:6.2.6`, `postgres:13.4`, `tomcat:9.0.50` default `HEAD /`) have `expected_version: null` and are excluded from the version accuracy denominator.
-- **Must-Detect CVE Recall**: Fraction of curated `must_detect_cves` in `ground_truth.json` emitted by AegisScan for each target port. Standard `nmap -sV` does not perform CVE lookup and is reported as `N/A` for CVE recall.
+- **Must-Detect CVE Recall**: Fraction of curated `must_detect_cves` in `ground_truth.json` emitted by Khopesh for each target port. Standard `nmap -sV` does not perform CVE lookup and is reported as `N/A` for CVE recall.
 
 ## Known Biases and Caveats
 
@@ -66,11 +66,11 @@ Measured locally on Python 3.11.9 against `benchmark/sast_corpus/` (61 files: 48
 
 | Tool | Scope | Files | TP | FP | FN | Precision | Recall | F1 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| AegisScan | All (Python + JS/TS) | 61 | 31 | 3 | 7 | 91.2% | 81.6% | 86.1% |
-| AegisScan | Python only | 48 | 24 | 2 | 7 | 92.3% | 77.4% | 84.2% |
+| Khopesh | All (Python + JS/TS) | 61 | 31 | 3 | 7 | 91.2% | 81.6% | 86.1% |
+| Khopesh | Python only | 48 | 24 | 2 | 7 | 92.3% | 77.4% | 84.2% |
 | Bandit (1.9.4) | Python only | 48 | 26 | 17 | 5 | 60.5% | 83.9% | 70.3% |
 
-### AegisScan Per-CWE Breakdown (All Files)
+### Khopesh Per-CWE Breakdown (All Files)
 
 | CWE | TP | FP | FN | Precision | Recall | F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -86,16 +86,16 @@ Measured locally on Python 3.11.9 against `benchmark/sast_corpus/` (61 files: 48
 | CWE-89 | 5 | 1 | 2 | 83.3% | 71.4% | 76.9% |
 | CWE-95 | 4 | 0 | 1 | 100.0% | 80.0% | 88.9% |
 
-### AegisScan Misses (7 False Negatives)
+### Khopesh Misses (7 False Negatives)
 
-- `py_random_token_insecure.py`, `py_random_reset_code_insecure.py` (`CWE-330`): AegisScan does not yet have an insecure-PRNG rule for Python's `random` module.
+- `py_random_token_insecure.py`, `py_random_reset_code_insecure.py` (`CWE-330`): Khopesh does not yet have an insecure-PRNG rule for Python's `random` module.
 - `py_sqli_hard_interprocedural.py` (`CWE-89`): Intraprocedural AST tracking does not follow taint across helper function returns.
 - `py_sqli_hard_dict_taint.py` (`CWE-89`): Container/subscript taint (`queries["by_id"]`) is not tracked.
 - `py_cmdi_hard_aliased_import.py` (`CWE-78`): Aliased imports (`from os import system as run_shell`) are not resolved back to `os.system`.
 - `py_eval_hard_builtin_alias.py` (`CWE-95`): Indirect builtin assignment (`evaluator = eval; evaluator(payload)`) is not resolved.
 - `py_secret_hard_split_concat.py` (`CWE-798`): Line-based regex secret scanning misses credentials assembled across multiple variables.
 
-### AegisScan False Positives (3 False Positives)
+### Khopesh False Positives (3 False Positives)
 
 - `py_sqli_hard_sanitizer_safe.py` (`CWE-89`): Allowlist validation (`if sort_col not in ALLOWED_COLS`) is not recognized as sanitizing dynamic SQL.
 - `py_cmdi_hard_shlex_quote_safe.py` (`CWE-78`): `shlex.quote(...)` inside `subprocess.run(..., shell=True)` is not recognized as a shell sanitizer.

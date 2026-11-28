@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from aegisscan.engines.workflow_engine import is_workflow_file, scan_file_workflow
-from aegisscan.models import EngineCategory, Finding, Severity
+from khopesh.engines.workflow_engine import is_workflow_file, scan_file_workflow
+from khopesh.models import EngineCategory, Finding, Severity
 
 PINNED_SHA = "a5ac7e51b41094c92402da3b24376905380afc29"
 DOCKER_DIGEST = "sha256:" + "a" * 64
@@ -58,7 +58,7 @@ def test_scan_non_workflow_or_missing_file_returns_empty(tmp_path: Path) -> None
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-001: Privileged checkout of untrusted PR code
+# KHOPESH-GHA-001: Privileged checkout of untrusted PR code
 # ---------------------------------------------------------------------------
 
 
@@ -78,7 +78,7 @@ def test_gha_001_pull_request_target_untrusted_checkout(tmp_path: Path) -> None:
         "          persist-credentials: false\n"
     )
     findings = _scan(tmp_path, wf)
-    gha001 = [f for f in findings if f.rule_id == "AEGIS-GHA-001"]
+    gha001 = [f for f in findings if f.rule_id == "KHOPESH-GHA-001"]
     assert len(gha001) == 1
     assert gha001[0].severity == Severity.CRITICAL
     assert gha001[0].category == EngineCategory.CICD
@@ -106,7 +106,7 @@ def test_gha_001_workflow_run_and_head_ref_variants(tmp_path: Path) -> None:
         "          persist-credentials: false\n"
     )
     findings = _scan(tmp_path, wf)
-    gha001 = [f for f in findings if f.rule_id == "AEGIS-GHA-001"]
+    gha001 = [f for f in findings if f.rule_id == "KHOPESH-GHA-001"]
     assert [f.line for f in gha001] == [9, 13]
 
 
@@ -125,11 +125,11 @@ def test_gha_001_negative_unprivileged_pull_request(tmp_path: Path) -> None:
         "          ref: ${{ github.event.pull_request.head.sha }}\n"
     )
     findings = _scan(tmp_path, wf)
-    assert not any(f.rule_id == "AEGIS-GHA-001" for f in findings)
+    assert not any(f.rule_id == "KHOPESH-GHA-001" for f in findings)
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-002: Script injection in run / actions/github-script
+# KHOPESH-GHA-002: Script injection in run / actions/github-script
 # ---------------------------------------------------------------------------
 
 
@@ -154,7 +154,7 @@ def test_gha_002_block_scalar_and_inline_run_injection(tmp_path: Path) -> None:
         '          echo "${{ github.event.pull_request.head.ref }}"\n'
     )
     findings = _scan(tmp_path, wf)
-    gha002 = [f for f in findings if f.rule_id == "AEGIS-GHA-002"]
+    gha002 = [f for f in findings if f.rule_id == "KHOPESH-GHA-002"]
     assert [f.line for f in gha002] == [8, 12, 13, 14, 17]
     assert all(f.severity == Severity.HIGH and f.confidence == "HIGH" for f in gha002)
     assert all(f.cwe == "CWE-94" for f in gha002)
@@ -176,7 +176,7 @@ def test_gha_002_github_script_injection(tmp_path: Path) -> None:
         "            console.log(title);\n"
     )
     findings = _scan(tmp_path, wf)
-    gha002 = [f for f in findings if f.rule_id == "AEGIS-GHA-002"]
+    gha002 = [f for f in findings if f.rule_id == "KHOPESH-GHA-002"]
     assert len(gha002) == 1
     assert gha002[0].line == 10
     assert gha002[0].severity == Severity.HIGH
@@ -195,7 +195,7 @@ def test_gha_002_inputs_medium_and_dedup_on_same_line(tmp_path: Path) -> None:
         '      - run: echo "${{ github.event.issue.title }} ${{ inputs.env }}"\n'
     )
     findings = _scan(tmp_path, wf)
-    gha002 = [f for f in findings if f.rule_id == "AEGIS-GHA-002"]
+    gha002 = [f for f in findings if f.rule_id == "KHOPESH-GHA-002"]
     assert len(gha002) == 3
     assert gha002[0].line == 7 and gha002[0].severity == Severity.MEDIUM and gha002[0].confidence == "MEDIUM"
     assert gha002[1].line == 8 and gha002[1].severity == Severity.MEDIUM and gha002[1].confidence == "MEDIUM"
@@ -232,11 +232,11 @@ def test_gha_002_false_positive_discipline(tmp_path: Path) -> None:
         '            echo "${{ github.event.issue.title }}"\n'
     )
     findings = _scan(tmp_path, wf)
-    assert not any(f.rule_id == "AEGIS-GHA-002" for f in findings)
+    assert not any(f.rule_id == "KHOPESH-GHA-002" for f in findings)
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-003: Unpinned actions, reusable workflows, and docker://
+# KHOPESH-GHA-003: Unpinned actions, reusable workflows, and docker://
 # ---------------------------------------------------------------------------
 
 
@@ -259,7 +259,7 @@ def test_gha_003_pinning_severities_and_exemptions(tmp_path: Path) -> None:
         f"      - uses: docker://ghcr.io/org/tool@{DOCKER_DIGEST}\n"
     )
     findings = _scan(tmp_path, wf)
-    gha003 = [f for f in findings if f.rule_id == "AEGIS-GHA-003"]
+    gha003 = [f for f in findings if f.rule_id == "KHOPESH-GHA-003"]
     assert [(f.line, f.severity) for f in gha003] == [
         (5, Severity.MEDIUM),
         (9, Severity.LOW),
@@ -271,7 +271,7 @@ def test_gha_003_pinning_severities_and_exemptions(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-004: Permissions
+# KHOPESH-GHA-004: Permissions
 # ---------------------------------------------------------------------------
 
 
@@ -285,7 +285,7 @@ def test_gha_004_missing_permissions_and_write_all(tmp_path: Path) -> None:
         "      - run: echo ok\n"
     )
     f_missing = _scan(tmp_path, wf_missing)
-    gha004_m = [f for f in f_missing if f.rule_id == "AEGIS-GHA-004"]
+    gha004_m = [f for f in f_missing if f.rule_id == "KHOPESH-GHA-004"]
     assert len(gha004_m) == 1
     assert gha004_m[0].severity == Severity.MEDIUM
     assert gha004_m[0].line == 1
@@ -300,7 +300,7 @@ def test_gha_004_missing_permissions_and_write_all(tmp_path: Path) -> None:
         "      - run: echo ok\n"
     )
     f_wa = _scan(tmp_path, wf_write_all)
-    gha004_wa = [f for f in f_wa if f.rule_id == "AEGIS-GHA-004"]
+    gha004_wa = [f for f in f_wa if f.rule_id == "KHOPESH-GHA-004"]
     assert len(gha004_wa) == 1
     assert gha004_wa[0].severity == Severity.HIGH
     assert gha004_wa[0].line == 2
@@ -322,7 +322,7 @@ def test_action_yml_does_not_trigger_gha_004(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-005: ACTIONS_ALLOW_UNSECURE_COMMANDS
+# KHOPESH-GHA-005: ACTIONS_ALLOW_UNSECURE_COMMANDS
 # ---------------------------------------------------------------------------
 
 
@@ -343,13 +343,13 @@ def test_gha_005_unsecure_commands(tmp_path: Path) -> None:
         "          export ACTIONS_ALLOW_UNSECURE_COMMANDS=true\n"
     )
     findings = _scan(tmp_path, wf)
-    gha005 = [f for f in findings if f.rule_id == "AEGIS-GHA-005"]
+    gha005 = [f for f in findings if f.rule_id == "KHOPESH-GHA-005"]
     assert [f.line for f in gha005] == [4, 13]
     assert all(f.severity == Severity.HIGH and f.cwe == "CWE-77" for f in gha005)
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-006: secrets: inherit
+# KHOPESH-GHA-006: secrets: inherit
 # ---------------------------------------------------------------------------
 
 
@@ -367,7 +367,7 @@ def test_gha_006_secrets_inherit(tmp_path: Path) -> None:
         "      token: ${{ secrets.MY_TOKEN }}\n"
     )
     findings = _scan(tmp_path, wf)
-    gha006 = [f for f in findings if f.rule_id == "AEGIS-GHA-006"]
+    gha006 = [f for f in findings if f.rule_id == "KHOPESH-GHA-006"]
     assert len(gha006) == 1
     assert gha006[0].line == 6
     assert gha006[0].severity == Severity.LOW
@@ -376,7 +376,7 @@ def test_gha_006_secrets_inherit(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-007: persist-credentials in privileged trigger
+# KHOPESH-GHA-007: persist-credentials in privileged trigger
 # ---------------------------------------------------------------------------
 
 
@@ -399,13 +399,13 @@ def test_gha_007_persist_credentials(tmp_path: Path) -> None:
         "          persist-credentials: true\n"
     )
     findings = _scan(tmp_path, wf)
-    gha007 = [f for f in findings if f.rule_id == "AEGIS-GHA-007"]
+    gha007 = [f for f in findings if f.rule_id == "KHOPESH-GHA-007"]
     assert [f.line for f in gha007] == [9, 13]
     assert all(f.severity == Severity.MEDIUM and f.cwe == "CWE-522" for f in gha007)
 
 
 # ---------------------------------------------------------------------------
-# AEGIS-GHA-008: self-hosted runner on PR triggers
+# KHOPESH-GHA-008: self-hosted runner on PR triggers
 # ---------------------------------------------------------------------------
 
 
@@ -438,7 +438,7 @@ def test_gha_008_self_hosted_on_pr_forms(tmp_path: Path) -> None:
         "      - run: echo ok\n"
     )
     findings = _scan(tmp_path, wf)
-    gha008 = [f for f in findings if f.rule_id == "AEGIS-GHA-008"]
+    gha008 = [f for f in findings if f.rule_id == "KHOPESH-GHA-008"]
     assert [f.line for f in gha008] == [7, 11, 16, 23]
     assert all(f.severity == Severity.HIGH and f.cwe == "CWE-284" for f in gha008)
 
@@ -454,7 +454,7 @@ def test_gha_008_negative_push_only(tmp_path: Path) -> None:
         "      - run: echo deploy\n"
     )
     findings = _scan(tmp_path, wf)
-    assert not any(f.rule_id == "AEGIS-GHA-008" for f in findings)
+    assert not any(f.rule_id == "KHOPESH-GHA-008" for f in findings)
 
 
 # ---------------------------------------------------------------------------
@@ -479,7 +479,7 @@ def test_comment_handling_and_quoted_hash(tmp_path: Path) -> None:
     )
     findings = _scan(tmp_path, wf)
     assert len(findings) == 1
-    assert findings[0].rule_id == "AEGIS-GHA-002"
+    assert findings[0].rule_id == "KHOPESH-GHA-002"
     assert findings[0].line == 12
 
 

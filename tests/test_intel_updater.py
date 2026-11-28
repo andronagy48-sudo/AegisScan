@@ -1,4 +1,4 @@
-"""Unit tests for aegisscan.intel_updater using realistic offline fixture payloads."""
+"""Unit tests for khopesh.intel_updater using realistic offline fixture payloads."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from unittest.mock import patch
 
 import pytest
 
-from aegisscan import intel_updater
-from aegisscan.cve_intel import clear_caches, load_cve_database
+from khopesh import intel_updater
+from khopesh.cve_intel import clear_caches, load_cve_database
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "intel"
 

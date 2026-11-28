@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aegisscan"
+name = "khopesh"
 version = "1.2.0"
 description = "Multi-engine security & network vulnerability scanner: IPv4/IPv6 port/service CVE scanner, CISA KEV/EPSS prioritization, SAST, Secrets, SCA, CycloneDX SBOM, GitHub Actions CI/CD, Config, PCAP forensics, Endpoint EDR, and TLS/HTTP Headers."
 readme = "README.md"
@@ -36,16 +36,16 @@ dev = [
 
 [project.urls]
 Homepage = "https://andro-dev.com/"
-Repository = "https://github.com/andronagy48-sudo/AegisScan"
+Repository = "https://github.com/andronagy48-sudo/Khopesh"
 
 [project.scripts]
-aegisscan = "aegisscan.cli:main"
+khopesh = "khopesh.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["aegisscan*"]
+include = ["khopesh*"]
 
 [tool.setuptools.package-data]
-aegisscan = ["data/*.json"]
+khopesh = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -65,8 +65,8 @@ strict = true
 warn_unused_configs = true
 
 [tool.coverage.run]
-source = ["aegisscan"]
-omit = ["aegisscan/__main__.py"]
+source = ["khopesh"]
+omit = ["khopesh/__main__.py"]
 
 [tool.coverage.report]
 fail_under = 80

@@ -8,7 +8,7 @@ import struct
 from collections import defaultdict
 from pathlib import Path
 
-from aegisscan.models import EngineCategory, Finding, Severity
+from khopesh.models import EngineCategory, Finding, Severity
 
 FTP_CRED_RE = re.compile(rb"(?i)\b(USER|PASS)\s+([^\r\n]+)")
 HTTP_BASIC_RE = re.compile(rb"(?i)Authorization:\s*Basic\s+([A-Za-z0-9+/=]+)")
@@ -110,7 +110,7 @@ def scan_pcap_file(file_path: Path, rel_path: str | None = None) -> list[Finding
                         cleartext_seen.add(key)
                         findings.append(
                             Finding(
-                                rule_id="AEGIS-NET-002",
+                                rule_id="KHOPESH-NET-002",
                                 title=f"Cleartext FTP {verb} command captured in network traffic",
                                 severity=Severity.CRITICAL,
                                 category=EngineCategory.PCAP,
@@ -133,7 +133,7 @@ def scan_pcap_file(file_path: Path, rel_path: str | None = None) -> list[Finding
                     cleartext_seen.add(key)
                     findings.append(
                         Finding(
-                            rule_id="AEGIS-NET-002",
+                            rule_id="KHOPESH-NET-002",
                             title="Cleartext HTTP Basic Authorization header captured",
                             severity=Severity.HIGH,
                             category=EngineCategory.PCAP,
@@ -157,7 +157,7 @@ def scan_pcap_file(file_path: Path, rel_path: str | None = None) -> list[Finding
                     smbv1_seen.add(smb_pair)
                     findings.append(
                         Finding(
-                            rule_id="AEGIS-NET-003",
+                            rule_id="KHOPESH-NET-003",
                             title="Legacy SMBv1 protocol negotiation detected in traffic",
                             severity=Severity.HIGH,
                             category=EngineCategory.PCAP,
@@ -180,7 +180,7 @@ def scan_pcap_file(file_path: Path, rel_path: str | None = None) -> list[Finding
             sample_ports = ", ".join(str(p) for p in sorted(ports)[:8])
             findings.append(
                 Finding(
-                    rule_id="AEGIS-NET-001",
+                    rule_id="KHOPESH-NET-001",
                     title=f"TCP SYN port scan pattern detected ({len(ports)} distinct ports)",
                     severity=Severity.HIGH,
                     category=EngineCategory.PCAP,

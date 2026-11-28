@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from aegisscan.models import EngineCategory, Finding, Severity
+from khopesh.models import EngineCategory, Finding, Severity
 
 _FIRST_PARTY_OWNERS = frozenset({"actions", "github"})
 _PRIVILEGED_TRIGGERS = frozenset({"pull_request_target", "workflow_run"})
@@ -254,7 +254,7 @@ def _check_uses_pin(
             findings,
             seen,
             Finding(
-                rule_id="AEGIS-GHA-003",
+                rule_id="KHOPESH-GHA-003",
                 title="Action not pinned to a full-length commit SHA",
                 severity=Severity.MEDIUM,
                 category=EngineCategory.CICD,
@@ -283,7 +283,7 @@ def _check_uses_pin(
         findings,
         seen,
         Finding(
-            rule_id="AEGIS-GHA-003",
+            rule_id="KHOPESH-GHA-003",
             title="Action not pinned to a full-length commit SHA",
             severity=severity,
             category=EngineCategory.CICD,
@@ -316,7 +316,7 @@ def _check_injection_lines(
                 findings,
                 seen,
                 Finding(
-                    rule_id="AEGIS-GHA-002",
+                    rule_id="KHOPESH-GHA-002",
                     title="Script injection via untrusted GitHub context in run step",
                     severity=Severity.HIGH,
                     category=EngineCategory.CICD,
@@ -339,7 +339,7 @@ def _check_injection_lines(
                 findings,
                 seen,
                 Finding(
-                    rule_id="AEGIS-GHA-002",
+                    rule_id="KHOPESH-GHA-002",
                     title="Script injection via untrusted GitHub context in run step",
                     severity=Severity.MEDIUM,
                     category=EngineCategory.CICD,
@@ -419,7 +419,7 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                         findings,
                         seen,
                         Finding(
-                            rule_id="AEGIS-GHA-005",
+                            rule_id="KHOPESH-GHA-005",
                             title="Insecure workflow commands re-enabled",
                             severity=Severity.HIGH,
                             category=EngineCategory.CICD,
@@ -523,7 +523,7 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                 findings,
                 seen,
                 Finding(
-                    rule_id="AEGIS-GHA-005",
+                    rule_id="KHOPESH-GHA-005",
                     title="Insecure workflow commands re-enabled",
                     severity=Severity.HIGH,
                     category=EngineCategory.CICD,
@@ -597,7 +597,7 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                     findings,
                     seen,
                     Finding(
-                        rule_id="AEGIS-GHA-004",
+                        rule_id="KHOPESH-GHA-004",
                         title="Workflow grants overly broad write-all permissions",
                         severity=Severity.HIGH,
                         category=EngineCategory.CICD,
@@ -619,7 +619,7 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                     findings,
                     seen,
                     Finding(
-                        rule_id="AEGIS-GHA-006",
+                        rule_id="KHOPESH-GHA-006",
                         title="Reusable workflow call inherits all secrets",
                         severity=Severity.LOW,
                         category=EngineCategory.CICD,
@@ -708,15 +708,15 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
     has_pr_trigger = bool(triggers & _PR_TRIGGERS)
 
     for step in steps:
-        # AEGIS-GHA-002: run body script injection
+        # KHOPESH-GHA-002: run body script injection
         if step.run_lines:
             _check_injection_lines(step.run_lines, rel_path, "run", findings, seen)
 
-        # AEGIS-GHA-002: actions/github-script `script:` body injection
+        # KHOPESH-GHA-002: actions/github-script `script:` body injection
         if _is_github_script_action(step.uses) and step.script_lines:
             _check_injection_lines(step.script_lines, rel_path, "actions/github-script", findings, seen)
 
-        # AEGIS-GHA-001 & AEGIS-GHA-007: privileged checkout checks
+        # KHOPESH-GHA-001 & KHOPESH-GHA-007: privileged checkout checks
         if has_privileged_trigger and _is_checkout_action(step.uses):
             if step.with_ref_line and any(
                 _UNTRUSTED_CHECKOUT_REF_RE.search(m.group(1)) for m in _EXPR_RE.finditer(step.with_ref_val)
@@ -725,7 +725,7 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                     findings,
                     seen,
                     Finding(
-                        rule_id="AEGIS-GHA-001",
+                        rule_id="KHOPESH-GHA-001",
                         title="Untrusted PR code checked out in privileged pull_request_target workflow",
                         severity=Severity.CRITICAL,
                         category=EngineCategory.CICD,
@@ -747,7 +747,7 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                     findings,
                     seen,
                     Finding(
-                        rule_id="AEGIS-GHA-007",
+                        rule_id="KHOPESH-GHA-007",
                         title="Credentials persisted by actions/checkout in privileged trigger",
                         severity=Severity.MEDIUM,
                         category=EngineCategory.CICD,
@@ -764,14 +764,14 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                     ),
                 )
 
-    # Post-pass: AEGIS-GHA-008 (self-hosted runner on PR triggers)
+    # Post-pass: KHOPESH-GHA-008 (self-hosted runner on PR triggers)
     if has_pr_trigger:
         for ro_line, ro_snippet in self_hosted_lines:
             _add_finding(
                 findings,
                 seen,
                 Finding(
-                    rule_id="AEGIS-GHA-008",
+                    rule_id="KHOPESH-GHA-008",
                     title="Self-hosted runner exposed to pull requests from forks",
                     severity=Severity.HIGH,
                     category=EngineCategory.CICD,
@@ -788,13 +788,13 @@ def _scan_workflow_lines(lines: list[str], rel_path: str) -> list[Finding]:
                 ),
             )
 
-    # Post-pass: AEGIS-GHA-004 (missing top-level permissions in .github/workflows/*)
+    # Post-pass: KHOPESH-GHA-004 (missing top-level permissions in .github/workflows/*)
     if _is_github_workflow(rel_path) and has_non_empty_content and not has_top_level_permissions:
         _add_finding(
             findings,
             seen,
             Finding(
-                rule_id="AEGIS-GHA-004",
+                rule_id="KHOPESH-GHA-004",
                 title="Workflow has no explicit least-privilege permissions",
                 severity=Severity.MEDIUM,
                 category=EngineCategory.CICD,

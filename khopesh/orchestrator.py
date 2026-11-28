@@ -1,4 +1,4 @@
-"""Multi-engine scan orchestrator for AegisScan."""
+"""Multi-engine scan orchestrator for Khopesh."""
 
 from __future__ import annotations
 
@@ -8,20 +8,20 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
-from aegisscan.engines.config_engine import scan_file_config
-from aegisscan.engines.pcap_engine import scan_pcap_file
-from aegisscan.engines.sast_engine import scan_file_sast
-from aegisscan.engines.sca_engine import DependencyRef, parse_dependencies, scan_dependencies_sca
-from aegisscan.engines.secrets_engine import scan_file_secrets
-from aegisscan.engines.workflow_engine import scan_file_workflow
-from aegisscan.models import EngineCategory, Finding, ScanReport
-from aegisscan.suppression import (
+from khopesh.engines.config_engine import scan_file_config
+from khopesh.engines.pcap_engine import scan_pcap_file
+from khopesh.engines.sast_engine import scan_file_sast
+from khopesh.engines.sca_engine import DependencyRef, parse_dependencies, scan_dependencies_sca
+from khopesh.engines.secrets_engine import scan_file_secrets
+from khopesh.engines.workflow_engine import scan_file_workflow
+from khopesh.models import EngineCategory, Finding, ScanReport
+from khopesh.suppression import (
     apply_baseline,
     filter_inline_suppressions,
     is_path_ignored,
     load_ignore_patterns,
 )
-from aegisscan.threat_intel import enrich_findings_with_threat_intel, finding_priority_key
+from khopesh.threat_intel import enrich_findings_with_threat_intel, finding_priority_key
 
 DEFAULT_IGNORED_DIRS = {
     ".git", ".hg", ".svn", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",

@@ -1,4 +1,4 @@
-"""Core domain models for AegisScan findings, severities, and scan reports."""
+"""Core domain models for Khopesh findings, severities, and scan reports."""
 
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ class ScanReport:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "scanner": "AegisScan",
+            "scanner": "Khopesh",
             "target_path": self.target_path,
             "scanned_at": self.scanned_at,
             "duration_seconds": round(self.duration_seconds, 3),

@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from aegisscan.models import EngineCategory, Finding, Severity
+from khopesh.models import EngineCategory, Finding, Severity
 
 SQL_KEYWORDS_RE = re.compile(
     r"\b(SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b",
@@ -235,7 +235,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
         if name in ("eval", "exec"):
             if node.args and not _is_compile_time_constant(node.args[0], self.scope):
                 self._add(
-                    "AEGIS-SAST-001",
+                    "KHOPESH-SAST-001",
                     f"Dangerous dynamic code execution via {name}()",
                     Severity.CRITICAL,
                     node,
@@ -249,7 +249,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
         elif name in ("os.system", "os.popen"):
             if node.args and not _is_compile_time_constant(node.args[0], self.scope):
                 self._add(
-                    "AEGIS-SAST-002",
+                    "KHOPESH-SAST-002",
                     f"OS command injection sink via dynamic {name}()",
                     Severity.HIGH,
                     node,
@@ -266,7 +266,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
             cmd_arg = node.args[0] if node.args else next((kw.value for kw in node.keywords if kw.arg == "args"), None)
             if shell_true and cmd_arg is not None and not _is_compile_time_constant(cmd_arg, self.scope):
                 self._add(
-                    "AEGIS-SAST-003",
+                    "KHOPESH-SAST-003",
                     "Subprocess invoked with shell=True and dynamic command",
                     Severity.HIGH,
                     node,
@@ -279,7 +279,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
         # 3. Unsafe deserialization
         elif name in ("pickle.load", "pickle.loads", "cPickle.loads", "marshal.load", "marshal.loads"):
             self._add(
-                "AEGIS-SAST-004",
+                "KHOPESH-SAST-004",
                 f"Unsafe deserialization using {name}()",
                 Severity.CRITICAL,
                 node,
@@ -294,7 +294,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
             )
             if not has_safe_loader:
                 self._add(
-                    "AEGIS-SAST-005",
+                    "KHOPESH-SAST-005",
                     "Unsafe YAML deserialization without SafeLoader",
                     Severity.HIGH,
                     node,
@@ -308,7 +308,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
         elif isinstance(node.func, ast.Attribute) and node.func.attr in ("execute", "executemany", "raw", "executescript"):
             if node.args and _is_dynamic_sql_expr(node.args[0], self.scope):
                 self._add(
-                    "AEGIS-SAST-006",
+                    "KHOPESH-SAST-006",
                     "Potential SQL Injection via dynamic query string",
                     Severity.CRITICAL,
                     node,
@@ -322,7 +322,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
         elif name in ("hashlib.md5", "hashlib.sha1", "md5", "sha1"):
             if not self._is_non_security_hash_context(node):
                 self._add(
-                    "AEGIS-SAST-007",
+                    "KHOPESH-SAST-007",
                     f"Weak cryptographic hash algorithm ({name})",
                     Severity.MEDIUM,
                     node,
@@ -335,7 +335,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
         # 6. Disabled TLS certificate verification
         elif name == "ssl._create_unverified_context":
             self._add(
-                "AEGIS-SAST-008",
+                "KHOPESH-SAST-008",
                 "Disabled SSL/TLS certificate verification",
                 Severity.HIGH,
                 node,
@@ -348,7 +348,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
             for kw in node.keywords:
                 if kw.arg == "verify" and isinstance(kw.value, ast.Constant) and kw.value.value is False:
                     self._add(
-                        "AEGIS-SAST-008",
+                        "KHOPESH-SAST-008",
                         "TLS certificate verification disabled (verify=False)",
                         Severity.HIGH,
                         node,
@@ -363,7 +363,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
             for kw in node.keywords:
                 if kw.arg == "debug" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
                     self._add(
-                        "AEGIS-SAST-009",
+                        "KHOPESH-SAST-009",
                         "Application server started with debug=True",
                         Severity.HIGH,
                         node,
@@ -376,7 +376,7 @@ class _PythonASTVisitor(ast.NodeVisitor):
         # 8. Insecure tempfile.mktemp()
         if name in ("tempfile.mktemp", "mktemp"):
             self._add(
-                "AEGIS-SAST-010",
+                "KHOPESH-SAST-010",
                 "Insecure temporary file creation via mktemp()",
                 Severity.MEDIUM,
                 node,
@@ -506,7 +506,7 @@ def strip_js_comments_and_static_strings(source: str) -> str:
 # Note: static `el.innerHTML = "___"` (with no `+` concatenation) is excluded by negative lookahead!
 JS_TS_RULES: list[tuple[str, str, Severity, re.Pattern[str], str, str, str, str]] = [
     (
-        "AEGIS-SAST-101",
+        "KHOPESH-SAST-101",
         "DOM-based XSS sink (dangerouslySetInnerHTML / dynamic innerHTML)",
         Severity.HIGH,
         re.compile(
@@ -520,7 +520,7 @@ JS_TS_RULES: list[tuple[str, str, Severity, re.Pattern[str], str, str, str, str]
         "A03:2021-Injection",
     ),
     (
-        "AEGIS-SAST-102",
+        "KHOPESH-SAST-102",
         "Dynamic JavaScript execution via eval() or new Function()",
         Severity.HIGH,
         re.compile(r"\b(eval\s*\(|new\s+Function\s*\()"),
@@ -530,7 +530,7 @@ JS_TS_RULES: list[tuple[str, str, Severity, re.Pattern[str], str, str, str, str]
         "A03:2021-Injection",
     ),
     (
-        "AEGIS-SAST-103",
+        "KHOPESH-SAST-103",
         "Node.js child_process shell command execution",
         Severity.HIGH,
         re.compile(r"\b(exec|execSync)\s*\(\s*(?:`[^`]*\$\{|[A-Za-z_$][A-Za-z0-9_$.]*|\S+\s*\+)"),
@@ -540,7 +540,7 @@ JS_TS_RULES: list[tuple[str, str, Severity, re.Pattern[str], str, str, str, str]
         "A03:2021-Injection",
     ),
     (
-        "AEGIS-SAST-104",
+        "KHOPESH-SAST-104",
         "TLS certificate validation disabled (NODE_TLS_REJECT_UNAUTHORIZED=0)",
         Severity.HIGH,
         re.compile(r"NODE_TLS_REJECT_UNAUTHORIZED\s*['\"]?\s*[:=]\s*['\"]?0['\"]?|rejectUnauthorized\s*:\s*false"),

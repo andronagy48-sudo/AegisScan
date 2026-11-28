@@ -1,8 +1,8 @@
 """Hybrid CVE Intelligence Engine: bundled JSON CVE database + live NIST NVD v2.0 CPE API + disk cache.
 
-The bundled database ships in `aegisscan/data/cve_database.json`. Users can refresh it from the official
-sources (NIST NVD, OSV.dev, CISA KEV, FIRST EPSS) with `aegisscan update-db`, which writes to
-`~/.aegisscan/data/`. At load time the newest copy (by `generated_at`) wins.
+The bundled database ships in `khopesh/data/cve_database.json`. Users can refresh it from the official
+sources (NIST NVD, OSV.dev, CISA KEV, FIRST EPSS) with `khopesh update-db`, which writes to
+`~/.khopesh/data/`. At load time the newest copy (by `generated_at`) wins.
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from aegisscan.models import Severity
-from aegisscan.versioning import is_version_in_range, is_version_listed
+from khopesh.models import Severity
+from khopesh.versioning import is_version_in_range, is_version_listed
 
 PACKAGE_DATA_DIR = Path(__file__).resolve().parent / "data"
-USER_DATA_DIR = Path.home() / ".aegisscan" / "data"
+USER_DATA_DIR = Path.home() / ".khopesh" / "data"
 DATA_FILE = PACKAGE_DATA_DIR / "cve_database.json"
-CACHE_FILE = Path.home() / ".aegisscan" / "nvd_cpe_cache.json"
+CACHE_FILE = Path.home() / ".khopesh" / "nvd_cpe_cache.json"
 CACHE_TTL_SECONDS = 86400  # 24 hours
 
 # Official NIST CPE 2.3 (part, vendor, product) mapping for network services
@@ -216,7 +216,7 @@ def _read_json(path: Path) -> dict[str, Any] | None:
 
 
 def resolve_data_file(name: str) -> Path:
-    """Return the newest available copy of a data file (user refresh in ~/.aegisscan/data vs bundled)."""
+    """Return the newest available copy of a data file (user refresh in ~/.khopesh/data vs bundled)."""
     bundled = PACKAGE_DATA_DIR / name
     user = USER_DATA_DIR / name
     if not user.exists():
@@ -298,7 +298,7 @@ def load_cve_database(custom_path: str | None = None) -> tuple[list[ServiceAdvis
 
 
 def clear_caches() -> None:
-    """Drop in-memory database caches (call after `aegisscan update-db`)."""
+    """Drop in-memory database caches (call after `khopesh update-db`)."""
     _load_raw_database.cache_clear()
     load_cve_database.cache_clear()
 
@@ -391,7 +391,7 @@ def query_nvd_cpe_live(
             "https://services.nvd.nist.gov/rest/json/cves/2.0?"
             + urllib.parse.urlencode({"cpeName": cpe_uri, "resultsPerPage": 50})
         )
-        req = urllib.request.Request(url, headers={"User-Agent": "AegisScan-CVE-Engine/1.2"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Khopesh-CVE-Engine/1.2"})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))

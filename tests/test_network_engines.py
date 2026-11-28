@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from aegisscan.cli import main
-from aegisscan.engines.headers_engine import audit_url_headers, evaluate_http_headers
-from aegisscan.engines.local_net_engine import (
+from khopesh.cli import main
+from khopesh.engines.headers_engine import audit_url_headers, evaluate_http_headers
+from khopesh.engines.local_net_engine import (
     evaluate_endpoint_posture,
     evaluate_listeners,
     parse_firewall_status,
@@ -21,7 +21,7 @@ from aegisscan.engines.local_net_engine import (
     parse_socket_entries,
     parse_tasklist_csv,
 )
-from aegisscan.engines.netscan_engine import (
+from khopesh.engines.netscan_engine import (
     SERVICE_CVE_SIGNATURES,
     OpenPortObservation,
     evaluate_open_port,
@@ -33,7 +33,7 @@ from aegisscan.engines.netscan_engine import (
     parse_service_banner,
     probe_tcp_port,
 )
-from aegisscan.engines.pcap_engine import scan_pcap_file
+from khopesh.engines.pcap_engine import scan_pcap_file
 
 
 def _build_ipv4_tcp_pcap(
@@ -125,7 +125,7 @@ def test_port_agnostic_probe_identifies_http_server_on_arbitrary_port_8899(monke
             pass
 
     monkeypatch.setattr(
-        "aegisscan.engines.netscan_engine.socket.create_connection",
+        "khopesh.engines.netscan_engine.socket.create_connection",
         lambda addr, timeout=1.5: _FakeClientFirstHTTPSocket(),
     )
 
@@ -143,13 +143,13 @@ def test_probe_tcp_port_distinguishes_closed_rst_and_filtered_timeout(monkeypatc
     def _refused(addr: Any, timeout: float = 1.5) -> Any:
         raise ConnectionRefusedError("RST")
 
-    monkeypatch.setattr("aegisscan.engines.netscan_engine.socket.create_connection", _refused)
+    monkeypatch.setattr("khopesh.engines.netscan_engine.socket.create_connection", _refused)
     assert probe_tcp_port("10.0.0.1", 81) == ("closed", None)
 
     def _timed_out(addr: Any, timeout: float = 1.5) -> Any:
         raise TimeoutError("dropped")
 
-    monkeypatch.setattr("aegisscan.engines.netscan_engine.socket.create_connection", _timed_out)
+    monkeypatch.setattr("khopesh.engines.netscan_engine.socket.create_connection", _timed_out)
     assert probe_tcp_port("10.0.0.1", 81) == ("filtered", None)
 
 
@@ -174,7 +174,7 @@ def test_pcap_engine_little_and_big_endian_and_malformed_inputs(tmp_path: Path) 
         fp = tmp_path / fname
         fp.write_bytes(_build_ipv4_tcp_pcap(pkts, big_endian=endian_flag))
         findings = scan_pcap_file(fp)
-        assert {"AEGIS-NET-001", "AEGIS-NET-002", "AEGIS-NET-003"}.issubset({f.rule_id for f in findings})
+        assert {"KHOPESH-NET-001", "KHOPESH-NET-002", "KHOPESH-NET-003"}.issubset({f.rule_id for f in findings})
         joined = "\n".join(f.snippet for f in findings)
         assert "SuperSecretFtpPass99!" not in joined
         assert "YWRtaW46aHVudGVyMg==" not in joined
@@ -194,8 +194,8 @@ LISTEN 0      128          0.0.0.0:23        0.0.0.0:*
 """
     listeners = parse_listening_output(sample_output)
     rules = {f.rule_id for f in evaluate_listeners(listeners, host_label="ws-01")}
-    assert {"AEGIS-HOST-445", "AEGIS-HOST-6379", "AEGIS-HOST-23"}.issubset(rules)
-    assert "AEGIS-HOST-5432" not in rules
+    assert {"KHOPESH-HOST-445", "KHOPESH-HOST-6379", "KHOPESH-HOST-23"}.issubset(rules)
+    assert "KHOPESH-HOST-5432" not in rules
 
     # Windows PID + Firewall ON (SMB blocked) + Bind/Reverse shell + C2 port 4444
     pid_map = parse_tasklist_csv('"redis-server.exe","2140"\n"nc.exe","8812"\n"cmd.exe","9001"\n')
@@ -207,16 +207,16 @@ LISTEN 0      128          0.0.0.0:23        0.0.0.0:*
     )
     fw_on = parse_firewall_status("Public Profile Settings:\nState ON\n", smb_inbound_allowed=False)
     by_rule = {f.rule_id: f for f in evaluate_endpoint_posture(parse_socket_entries(raw_ns, pid_map), fw_on, "win-edr")}
-    assert by_rule["AEGIS-HOST-FW-PROTECTED-445"].severity.value == "INFO"
-    assert by_rule["AEGIS-HOST-EDR-001"].severity.value == "CRITICAL"
-    assert by_rule["AEGIS-HOST-EDR-002"].severity.value == "CRITICAL"
-    assert by_rule["AEGIS-HOST-C2-4444"].severity.value == "CRITICAL"
+    assert by_rule["KHOPESH-HOST-FW-PROTECTED-445"].severity.value == "INFO"
+    assert by_rule["KHOPESH-HOST-EDR-001"].severity.value == "CRITICAL"
+    assert by_rule["KHOPESH-HOST-EDR-002"].severity.value == "CRITICAL"
+    assert by_rule["KHOPESH-HOST-C2-4444"].severity.value == "CRITICAL"
 
     # Linux ss -tanp + UFW inactive
     linux_ss = 'ESTAB 0 0 10.0.0.8:42100 203.0.113.50:1337 users:(("bash",pid=7711,fd=3))\n'
     fw_ufw_off = parse_firewall_status("Status: inactive\n")
     lin_rules = {f.rule_id for f in evaluate_endpoint_posture(parse_socket_entries(linux_ss), fw_ufw_off, "lin-edr")}
-    assert {"AEGIS-HOST-FW-001", "AEGIS-HOST-EDR-002", "AEGIS-HOST-C2-1337"}.issubset(lin_rules)
+    assert {"KHOPESH-HOST-FW-001", "KHOPESH-HOST-EDR-002", "KHOPESH-HOST-C2-1337"}.issubset(lin_rules)
 
 
 def test_headers_engine_audits_tls_headers_banners_and_cookies() -> None:
@@ -227,8 +227,8 @@ def test_headers_engine_audits_tls_headers_banners_and_cookies() -> None:
         tls_version="TLSv1",
     )
     assert {
-        "AEGIS-WEB-001", "AEGIS-WEB-002", "AEGIS-WEB-005",
-        "AEGIS-WEB-006", "AEGIS-WEB-007", "AEGIS-WEB-008", "AEGIS-WEB-009",
+        "KHOPESH-WEB-001", "KHOPESH-WEB-002", "KHOPESH-WEB-005",
+        "KHOPESH-WEB-006", "KHOPESH-WEB-007", "KHOPESH-WEB-008", "KHOPESH-WEB-009",
     }.issubset({f.rule_id for f in insecure})
 
     clean = evaluate_http_headers(
@@ -273,7 +273,7 @@ def test_cli_netscan_pcap_and_audit_host_end_to_end(tmp_path: Path, monkeypatch:
     assert json.loads(json_out.read_text(encoding="utf-8"))["summary"]["by_category"]["PCAP"] == 1
 
     fake_proc = subprocess.CompletedProcess(args=["cmd"], returncode=0, stdout="", stderr="")
-    monkeypatch.setattr("aegisscan.engines.local_net_engine.subprocess.run", lambda *a, **kw: fake_proc)
+    monkeypatch.setattr("khopesh.engines.local_net_engine.subprocess.run", lambda *a, **kw: fake_proc)
     assert main(["audit-host", "--no-color"]) == 0
 
     simulated_open = {
@@ -282,7 +282,7 @@ def test_cli_netscan_pcap_and_audit_host_end_to_end(tmp_path: Path, monkeypatch:
         8899: OpenPortObservation("192.168.1.20", 8899, banner="HTTP/1.1 200 OK\r\nServer: Apache/2.4.49\r\n\r\n"),
     }
     monkeypatch.setattr(
-        "aegisscan.engines.netscan_engine.discover_host_profile",
+        "khopesh.engines.netscan_engine.discover_host_profile",
         lambda host, timeout=1.2: {
             "ip": host, "is_local_machine": False, "icmp_alive": True, "arp_alive": True,
             "rtt_ms": "2ms", "ttl": 64, "mac": "EC:08:6B:AA:BB:CC",
@@ -290,7 +290,7 @@ def test_cli_netscan_pcap_and_audit_host_end_to_end(tmp_path: Path, monkeypatch:
         },
     )
     monkeypatch.setattr(
-        "aegisscan.engines.netscan_engine.probe_tcp_port",
+        "khopesh.engines.netscan_engine.probe_tcp_port",
         lambda h, p, timeout=1.5: ("open", simulated_open[p]) if p in simulated_open else ("closed", None),
     )
 
@@ -344,9 +344,9 @@ def test_audit_url_headers_with_mocked_https_response(monkeypatch: pytest.Monkey
     def _fail_sock(*a: Any, **kw: Any) -> Any:
         raise OSError("skip live tls handshake")
 
-    monkeypatch.setattr("aegisscan.engines.headers_engine.socket.create_connection", _fail_sock)
-    monkeypatch.setattr("aegisscan.engines.headers_engine.urllib.request.urlopen", lambda *a, **kw: _FakeResp())
+    monkeypatch.setattr("khopesh.engines.headers_engine.socket.create_connection", _fail_sock)
+    monkeypatch.setattr("khopesh.engines.headers_engine.urllib.request.urlopen", lambda *a, **kw: _FakeResp())
 
     rep = audit_url_headers("example.test", timeout=1.0)
     rules = {f.rule_id for f in rep.findings}
-    assert {"AEGIS-WEB-003", "AEGIS-WEB-004", "AEGIS-WEB-006", "AEGIS-WEB-007", "AEGIS-WEB-008", "AEGIS-WEB-009"}.issubset(rules)
+    assert {"KHOPESH-WEB-003", "KHOPESH-WEB-004", "KHOPESH-WEB-006", "KHOPESH-WEB-007", "KHOPESH-WEB-008", "KHOPESH-WEB-009"}.issubset(rules)

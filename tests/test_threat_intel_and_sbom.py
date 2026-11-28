@@ -7,19 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from aegisscan.engines.netscan_engine import (
+from khopesh.engines.netscan_engine import (
     _format_http_host,
     _is_ipv6_address,
     is_network_target,
     parse_network_targets,
 )
-from aegisscan.engines.sca_engine import DependencyRef
-from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
-from aegisscan.reporters.html_reporter import to_html_dashboard
-from aegisscan.reporters.sarif_reporter import to_sarif_json
-from aegisscan.reporters.sbom_reporter import to_cyclonedx_json
-from aegisscan.reporters.text_reporter import format_terminal_summary, to_markdown_report
-from aegisscan.threat_intel import (
+from khopesh.engines.sca_engine import DependencyRef
+from khopesh.models import EngineCategory, Finding, ScanReport, Severity
+from khopesh.reporters.html_reporter import to_html_dashboard
+from khopesh.reporters.sarif_reporter import to_sarif_json
+from khopesh.reporters.sbom_reporter import to_cyclonedx_json
+from khopesh.reporters.text_reporter import format_terminal_summary, to_markdown_report
+from khopesh.threat_intel import (
     clear_threat_intel_caches,
     enrich_findings_with_threat_intel,
     finding_priority_key,
@@ -60,7 +60,7 @@ def test_kev_and_epss_enrichment_and_priority_sort(tmp_path: Path) -> None:
     )
 
     f_non_kev = Finding(
-        rule_id="AEGIS-SCAN-CVE-22-CVE-2024-6387",
+        rule_id="KHOPESH-SCAN-CVE-22-CVE-2024-6387",
         title="OpenSSH RegreSSHion",
         severity=Severity.CRITICAL,
         category=EngineCategory.NETWORK,
@@ -72,7 +72,7 @@ def test_kev_and_epss_enrichment_and_priority_sort(tmp_path: Path) -> None:
         cvss=8.1,
     )
     f_kev = Finding(
-        rule_id="AEGIS-SCAN-CVE-80-CVE-2021-41773",
+        rule_id="KHOPESH-SCAN-CVE-80-CVE-2021-41773",
         title="Apache Path Traversal",
         severity=Severity.HIGH,
         category=EngineCategory.NETWORK,
@@ -128,7 +128,7 @@ def test_cyclonedx_sbom_export() -> None:
         DependencyRef("@scope/pkg", "1.2.3", "npm", "package-lock.json", 1, "lock"),
     ]
     finding = Finding(
-        rule_id="AEGIS-SCA-001",
+        rule_id="KHOPESH-SCA-001",
         title="Vulnerable dependency: requests 2.19.0 (CVE-2018-18074)",
         severity=Severity.HIGH,
         category=EngineCategory.SCA,
@@ -174,14 +174,14 @@ def test_ipv6_and_larger_cidr_support() -> None:
 
 
 def test_cli_sbom_baseline_exclude_and_update_db_validation(tmp_path: Path) -> None:
-    from aegisscan.cli import main
+    from khopesh.cli import main
 
     proj = tmp_path / "proj"
     proj.mkdir()
     (proj / "requirements.txt").write_text("pyyaml==5.3\n", encoding="utf-8")
     (proj / "app.py").write_text(
         "eval(user_input)\n"
-        "eval(suppressed_input)  # aegis: ignore[AEGIS-SAST-001]\n",
+        "eval(suppressed_input)  # khopesh: ignore[KHOPESH-SAST-001]\n",
         encoding="utf-8",
     )
     (proj / "ignored.py").write_text("eval(should_be_excluded)\n", encoding="utf-8")

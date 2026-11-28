@@ -17,13 +17,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from aegisscan.cve_intel import (
+from khopesh.cve_intel import (
     load_cve_database,
     match_offline_service_cves,
     query_nvd_cpe_live,
 )
-from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
-from aegisscan.threat_intel import enrich_findings_with_threat_intel, finding_priority_key
+from khopesh.models import EngineCategory, Finding, ScanReport, Severity
+from khopesh.threat_intel import enrich_findings_with_threat_intel, finding_priority_key
 
 DEFAULT_SCAN_PORTS: tuple[int, ...] = (
     21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 389, 443, 445, 548, 554, 631,
@@ -111,7 +111,7 @@ def lookup_mac_vendor(mac: str, allow_online: bool = True) -> str:
     if allow_online:
         try:
             url = f"https://api.macvendors.com/{urllib.parse.quote(prefix)}"
-            req = urllib.request.Request(url, headers={"User-Agent": "AegisScan/1.1"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Khopesh/1.1"})
             with urllib.request.urlopen(req, timeout=0.9) as resp:
                 raw_bytes: bytes = resp.read(128)
                 vendor_name: str = raw_bytes.decode("utf-8", errors="ignore").strip()
@@ -436,7 +436,7 @@ def parse_service_banner(port: int, banner: str, is_tls: bool = False) -> tuple[
     return default_svc, "", ""
 
 
-# Loaded from `aegisscan/data/cve_database.json` (139+ curated network service signatures)
+# Loaded from `khopesh/data/cve_database.json` (139+ curated network service signatures)
 SERVICE_CVE_SIGNATURES = load_cve_database()[0]
 
 
@@ -582,7 +582,7 @@ def evaluate_open_port(
             seen_cves.add(adv.cve)
             findings.append(
                 Finding(
-                    rule_id=f"AEGIS-SCAN-CVE-{obs.port}-{adv.cve}",
+                    rule_id=f"KHOPESH-SCAN-CVE-{obs.port}-{adv.cve}",
                     title=f"{adv.title} (detected `{product} {version}`)",
                     severity=adv.severity,
                     category=EngineCategory.NETWORK,
@@ -604,7 +604,7 @@ def evaluate_open_port(
     if obs.tls_error:
         findings.append(
             Finding(
-                rule_id=f"AEGIS-SCAN-TLS-{obs.port}",
+                rule_id=f"KHOPESH-SCAN-TLS-{obs.port}",
                 title=f"Untrusted, expired, or self-signed TLS certificate on TCP/{obs.port}",
                 severity=Severity.MEDIUM,
                 category=EngineCategory.NETWORK,
@@ -623,7 +623,7 @@ def evaluate_open_port(
     elif obs.tls_version in ("SSLv3", "TLSv1", "TLSv1.1"):
         findings.append(
             Finding(
-                rule_id=f"AEGIS-SCAN-TLSVER-{obs.port}",
+                rule_id=f"KHOPESH-SCAN-TLSVER-{obs.port}",
                 title=f"Deprecated TLS protocol `{obs.tls_version}` negotiated on TCP/{obs.port}",
                 severity=Severity.HIGH,
                 category=EngineCategory.NETWORK,
@@ -642,7 +642,7 @@ def evaluate_open_port(
         prod_ver = f"{product} {version}".strip()
         findings.append(
             Finding(
-                rule_id=f"AEGIS-SCAN-PORT-{obs.port}",
+                rule_id=f"KHOPESH-SCAN-PORT-{obs.port}",
                 title=f"{title}" + (f" ({prod_ver})" if prod_ver else ""),
                 severity=sev,
                 category=EngineCategory.NETWORK,
@@ -659,7 +659,7 @@ def evaluate_open_port(
         if product and version:
             findings.append(
                 Finding(
-                    rule_id=f"AEGIS-SCAN-BANNER-{obs.port}",
+                    rule_id=f"KHOPESH-SCAN-BANNER-{obs.port}",
                     title=f"Service version disclosure on TCP/{obs.port}: {product} {version}",
                     severity=Severity.LOW,
                     category=EngineCategory.NETWORK,
@@ -678,7 +678,7 @@ def evaluate_open_port(
         elif not findings:
             findings.append(
                 Finding(
-                    rule_id=f"AEGIS-SCAN-OPEN-{obs.port}",
+                    rule_id=f"KHOPESH-SCAN-OPEN-{obs.port}",
                     title=f"Open TCP port {obs.port} ({svc}" + (f" — {product}" if product else "") + ") detected",
                     severity=Severity.INFO,
                     category=EngineCategory.NETWORK,
@@ -710,7 +710,7 @@ def _hardening_guidance_for_port(port: int, svc: str) -> str:
     if svc == "https":
         return (
             f"1. Suppress version headers (`server_tokens off;` / `ServerTokens Prod`) and enforce TLS 1.2/1.3.\n"
-            f"2. Configure HSTS, CSP, `X-Content-Type-Options: nosniff`, and run `aegisscan headers https://<host>:{port}` to verify."
+            f"2. Configure HSTS, CSP, `X-Content-Type-Options: nosniff`, and run `khopesh headers https://<host>:{port}` to verify."
         )
     return (
         f"1. Verify whether `{svc}` on TCP/{port} is required to be reachable on this interface.\n"
@@ -727,7 +727,7 @@ def _probe_tls_http(host: str, port: int, timeout: float) -> tuple[str, str | No
             raw_sock.settimeout(timeout)
             with ctx.wrap_socket(raw_sock, server_hostname=bare_host) as ssock:
                 tls_ver = ssock.version()
-                req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host)}\r\nUser-Agent: AegisScan/1.2\r\nConnection: close\r\n\r\n"
+                req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host)}\r\nUser-Agent: Khopesh/1.2\r\nConnection: close\r\n\r\n"
                 ssock.sendall(req.encode("ascii", errors="ignore"))
                 banner = ssock.recv(1024).decode("latin1", errors="ignore")
                 return banner, tls_ver, None
@@ -782,7 +782,7 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
             if not banner:
                 sock.settimeout(max(0.3, timeout - greet_wait))
                 try:
-                    req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host, port)}\r\nUser-Agent: AegisScan/1.2\r\nConnection: close\r\n\r\n"
+                    req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host, port)}\r\nUser-Agent: Khopesh/1.2\r\nConnection: close\r\n\r\n"
                     sock.sendall(req.encode("ascii", errors="ignore"))
                     raw_resp = sock.recv(1024)
                     # Detect TLS Alert record (\x15\x03) on custom HTTPS port (e.g. 8899 speaking TLS!)

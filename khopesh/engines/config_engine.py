@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from aegisscan.models import EngineCategory, Finding, Severity
+from khopesh.models import EngineCategory, Finding, Severity
 
 SENSITIVE_PORTS = {"21", "23", "139", "445", "3306", "3389", "5432", "6379", "27017"}
 
@@ -27,7 +27,7 @@ def _scan_dockerfile(lines: list[str], rel_path: str) -> list[Finding]:
             if ":latest" in image_ref or (":" not in image_ref and "@" not in image_ref and image_ref.lower() != "scratch"):
                 findings.append(
                     Finding(
-                        rule_id="AEGIS-CFG-001",
+                        rule_id="KHOPESH-CFG-001",
                         title="Unpinned container base image (:latest or missing tag)",
                         severity=Severity.MEDIUM,
                         category=EngineCategory.CONFIG,
@@ -50,7 +50,7 @@ def _scan_dockerfile(lines: list[str], rel_path: str) -> list[Finding]:
         elif upper.startswith("ADD ") and ("http://" in stripped.lower() or "https://" in stripped.lower()):
             findings.append(
                 Finding(
-                    rule_id="AEGIS-CFG-002",
+                    rule_id="KHOPESH-CFG-002",
                     title="Dockerfile ADD instruction fetches remote URL without checksum",
                     severity=Severity.MEDIUM,
                     category=EngineCategory.CONFIG,
@@ -70,7 +70,7 @@ def _scan_dockerfile(lines: list[str], rel_path: str) -> list[Finding]:
                 if p in SENSITIVE_PORTS:
                     findings.append(
                         Finding(
-                            rule_id="AEGIS-CFG-003",
+                            rule_id="KHOPESH-CFG-003",
                             title=f"Sensitive administrative/database port exposed ({p})",
                             severity=Severity.MEDIUM,
                             category=EngineCategory.CONFIG,
@@ -87,7 +87,7 @@ def _scan_dockerfile(lines: list[str], rel_path: str) -> list[Finding]:
     if lines and (not has_user_directive or last_user_is_root):
         findings.append(
             Finding(
-                rule_id="AEGIS-CFG-004",
+                rule_id="KHOPESH-CFG-004",
                 title="Container runs as root user",
                 severity=Severity.HIGH,
                 category=EngineCategory.CONFIG,
@@ -111,7 +111,7 @@ def _scan_compose(lines: list[str], rel_path: str) -> list[Finding]:
         if re.match(r"privileged\s*:\s*true\b", stripped, re.IGNORECASE):
             findings.append(
                 Finding(
-                    rule_id="AEGIS-CFG-005",
+                    rule_id="KHOPESH-CFG-005",
                     title="Privileged container enabled in Docker Compose",
                     severity=Severity.CRITICAL,
                     category=EngineCategory.CONFIG,
@@ -127,7 +127,7 @@ def _scan_compose(lines: list[str], rel_path: str) -> list[Finding]:
         elif "/var/run/docker.sock" in stripped:
             findings.append(
                 Finding(
-                    rule_id="AEGIS-CFG-006",
+                    rule_id="KHOPESH-CFG-006",
                     title="Docker daemon socket mounted inside container",
                     severity=Severity.CRITICAL,
                     category=EngineCategory.CONFIG,
@@ -150,7 +150,7 @@ def _scan_web_config(lines: list[str], rel_path: str) -> list[Finding]:
         if "'unsafe-eval'" in stripped or '"unsafe-eval"' in stripped:
             findings.append(
                 Finding(
-                    rule_id="AEGIS-CFG-007",
+                    rule_id="KHOPESH-CFG-007",
                     title="Content-Security-Policy allows 'unsafe-eval'",
                     severity=Severity.MEDIUM,
                     category=EngineCategory.CONFIG,
@@ -166,7 +166,7 @@ def _scan_web_config(lines: list[str], rel_path: str) -> list[Finding]:
         if re.search(r"Access-Control-Allow-Origin['\"\s:=]+\*", stripped, re.IGNORECASE):
             findings.append(
                 Finding(
-                    rule_id="AEGIS-CFG-008",
+                    rule_id="KHOPESH-CFG-008",
                     title="Permissive wildcard CORS policy (Access-Control-Allow-Origin: *)",
                     severity=Severity.LOW,
                     category=EngineCategory.CONFIG,

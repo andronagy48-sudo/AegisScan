@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-from aegisscan.cli import main
-from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
-from aegisscan.orchestrator import run_scan
-from aegisscan.reporters.html_reporter import safe_json_for_html_script, to_html_dashboard
-from aegisscan.reporters.sarif_reporter import to_sarif_json
-from aegisscan.reporters.text_reporter import format_terminal_summary, to_markdown_report
+from khopesh.cli import main
+from khopesh.models import EngineCategory, Finding, ScanReport, Severity
+from khopesh.orchestrator import run_scan
+from khopesh.reporters.html_reporter import safe_json_for_html_script, to_html_dashboard
+from khopesh.reporters.sarif_reporter import to_sarif_json
+from khopesh.reporters.text_reporter import format_terminal_summary, to_markdown_report
 
 
 def test_html_dashboard_prevents_script_tag_breakout_xss() -> None:
@@ -28,7 +28,7 @@ def test_html_dashboard_prevents_script_tag_breakout_xss() -> None:
         files_scanned=1,
         findings=[
             Finding(
-                rule_id="AEGIS-SAST-101",
+                rule_id="KHOPESH-SAST-101",
                 title=f"DOM XSS in {xss_payload}",
                 severity=Severity.HIGH,
                 category=EngineCategory.SAST,
@@ -88,8 +88,8 @@ def test_cli_end_to_end_exports_all_formats_and_exit_gate(tmp_path: Path) -> Non
         ]
     )
     assert code == 1
-    assert "AEGIS-SAST-002" in html_out.read_text(encoding="utf-8")
-    assert "AEGIS-SAST-002" in md_out.read_text(encoding="utf-8")
+    assert "KHOPESH-SAST-002" in html_out.read_text(encoding="utf-8")
+    assert "KHOPESH-SAST-002" in md_out.read_text(encoding="utf-8")
 
     sarif_data = json.loads(sarif_out.read_text(encoding="utf-8"))
     assert sarif_data["version"] == "2.1.0"
@@ -126,7 +126,7 @@ def test_cli_error_paths_and_argument_validation(tmp_path: Path, monkeypatch: py
     def _fail_headers(*a: Any, **kw: Any) -> Any:
         raise urllib.error.URLError("unreachable")
 
-    monkeypatch.setattr("aegisscan.cli.audit_url_headers", _fail_headers)
+    monkeypatch.setattr("khopesh.cli.audit_url_headers", _fail_headers)
     assert main(["headers", "https://unreachable.invalid"]) == 2
 
     # Invalid engine name -> argparse SystemExit(2)
@@ -149,9 +149,9 @@ def test_mixed_corpus_catches_seeded_vulns_while_clean_codebase_passes(tmp_path:
     (seeded / "poetry.lock").write_text('[[package]]\nname = "pyyaml"\nversion = "5.3.1"\n', encoding="utf-8")
 
     seeded_report = run_scan(seeded, offline=True)
-    assert {f.rule_id for f in seeded_report.findings} == {"AEGIS-SAST-006", "AEGIS-SCA-001"}
+    assert {f.rule_id for f in seeded_report.findings} == {"KHOPESH-SAST-006", "KHOPESH-SCA-001"}
     assert seeded_report.security_score < 70
 
-    pkg_dir = Path(__file__).resolve().parent.parent / "aegisscan"
+    pkg_dir = Path(__file__).resolve().parent.parent / "khopesh"
     self_report = run_scan(pkg_dir, offline=True)
     assert self_report.findings == []
