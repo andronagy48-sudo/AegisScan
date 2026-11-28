@@ -8,7 +8,7 @@
 [![SARIF](https://img.shields.io/badge/output-SARIF%202.1.0%20%7C%20CycloneDX%201.5%20%7C%20HTML-0ea5e9)](#)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Khopesh** (`v1.2.1`) is a zero-dependency, 9-engine network, CI/CD, and application vulnerability scanner built in Python 3.11+. Point it at an **authorized IPv4/IPv6 host, CIDR subnet (up to `/16`), packet capture, web URL, or source code repository** — it discovers open ports, fingerprints services across arbitrary ports, prioritizes CVEs with **CISA KEV** and **FIRST EPSS**, audits GitHub Actions workflows, exports **CycloneDX v1.5 SBOMs**, and supports inline suppression (`# khopesh: ignore[...]`) and `--baseline` diffing for CI/CD gates.
+**Khopesh** (`v1.2.2`) is a zero-dependency, 9-engine network, CI/CD, and application vulnerability scanner built in Python 3.11+. Point it at an **authorized IPv4/IPv6 host, CIDR subnet (up to `/16`), packet capture, web URL, or source code repository** — it discovers open ports, fingerprints services across arbitrary ports, prioritizes CVEs with **CISA KEV** and **FIRST EPSS**, audits GitHub Actions workflows, exports **CycloneDX v1.5 SBOMs**, and supports inline suppression (`# khopesh: ignore[...]`) and `--baseline` diffing for CI/CD gates.
 
 ---
 

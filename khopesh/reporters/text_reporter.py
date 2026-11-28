@@ -53,16 +53,22 @@ def to_markdown_report(report: ScanReport) -> str:
     if report.host_profiles:
         lines.extend(["## Scanned Device / Host Telemetry", ""])
         for hp in report.host_profiles:
+            resolved_sfx = f" (`{hp['resolved_ip']}`)" if hp.get("resolved_ip") and hp["resolved_ip"] != hp["ip"] else ""
             lines.extend(
                 [
-                    f"### Host `{hp['ip']}` — {hp['status']}",
-                    f"- **Hostname / NetBIOS:** `{hp['hostname']}`",
+                    f"### Host `{hp['ip']}`{resolved_sfx} — {hp['status']}",
+                    f"- **Hostname / PTR:** `{hp['hostname']}`",
+                    f"- **Hosting / Cloud / ASN:** `{hp.get('hosting', 'N/A')}`",
                     f"- **MAC Address & Vendor:** `{hp['mac']}` ({hp['vendor']})",
-                    f"- **Estimated OS / Device:** `{hp['os_guess']}` (RTT: `{hp['rtt_ms']}`)",
+                    f"- **Estimated OS / Platform:** `{hp['os_guess']}` (RTT: `{hp['rtt_ms']}`)",
                     f"- **Port States ({hp['ports_probed']} probed):** `{hp['open_count']}` Open | `{hp['closed_count']}` Closed (RST) | `{hp['filtered_count']}` Filtered (Firewall/Timeout)",
-                    "",
                 ]
             )
+            for svc in hp.get("open_services", []):
+                ver_txt = svc.get("version_display") or svc.get("version") or "Unknown"
+                stk_txt = f" — `{svc['stack']}`" if svc.get("stack") else ""
+                lines.append(f"  - `{svc['port']}/tcp` **{svc['service']}**: {ver_txt}{stk_txt}")
+            lines.append("")
 
     lines.extend(
         [
@@ -151,15 +157,24 @@ def format_terminal_summary(report: ScanReport, color: bool = True) -> str:
         out.append(f"  {c('BOLD')}SCANNED DEVICE / HOST TELEMETRY:{c('RESET')}")
         for hp in report.host_profiles:
             st_col = c("GREEN") if hp["alive"] else c("MEDIUM")
-            out.append(f"  * Host IP       : {c('BOLD')}{hp['ip']}{c('RESET')} -> {st_col}{hp['status']}{c('RESET')}")
-            out.append(f"    Hostname      : {hp['hostname']}")
+            ip_label = f"{hp['ip']} ({hp['resolved_ip']})" if hp.get("resolved_ip") and hp["resolved_ip"] != hp["ip"] else str(hp["ip"])
+            out.append(f"  * Target Host   : {c('BOLD')}{ip_label}{c('RESET')} -> {st_col}{hp['status']}{c('RESET')}")
+            out.append(f"    Hostname/PTR  : {hp['hostname']}")
+            if hp.get("hosting"):
+                out.append(f"    Hosting / ASN : {c('LOW')}{hp['hosting']}{c('RESET')}")
             out.append(f"    MAC / Vendor  : {hp['mac']} ({hp['vendor']})")
-            out.append(f"    OS / Device   : {hp['os_guess']}  |  Ping RTT: {hp['rtt_ms']}")
+            out.append(f"    OS / Platform : {hp['os_guess']}  |  Ping RTT: {hp['rtt_ms']}")
             out.append(
                 f"    Port Summary  : {hp['open_count']} Open  |  "
                 f"{hp['closed_count']} Closed (TCP RST)  |  "
                 f"{hp['filtered_count']} Filtered (Firewall/No Reply)"
             )
+            if hp.get("open_services"):
+                out.append(f"    {c('BOLD')}Detected Services, Versions & Stack:{c('RESET')}")
+                for svc in hp["open_services"]:
+                    ver_txt = svc.get("version_display") or svc.get("version") or "Unknown"
+                    stk_txt = f"  [{svc['stack']}]" if svc.get("stack") else ""
+                    out.append(f"      - {c('GREEN')}{svc['port']}/tcp{c('RESET')}  {svc['service']:<12} {ver_txt}{c('DIM')}{stk_txt}{c('RESET')}")
             if not hp["alive"]:
                 out.append(
                     f"    {c('MEDIUM')}[!] Note: {hp['ip']} did not respond to ICMP Ping, LAN ARP, or any TCP port.{c('RESET')}"

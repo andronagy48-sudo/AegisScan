@@ -350,3 +350,101 @@ def test_audit_url_headers_with_mocked_https_response(monkeypatch: pytest.Monkey
     rep = audit_url_headers("example.test", timeout=1.0)
     rules = {f.rule_id for f in rep.findings}
     assert {"KHOPESH-WEB-003", "KHOPESH-WEB-004", "KHOPESH-WEB-006", "KHOPESH-WEB-007", "KHOPESH-WEB-008", "KHOPESH-WEB-009"}.issubset(rules)
+
+
+def test_netscan_adapts_timeout_on_high_rtt_and_retries_dropped_syn(monkeypatch: pytest.MonkeyPatch) -> None:
+    from khopesh.engines.netscan_engine import _adaptive_timeout, scan_network_targets
+
+    assert _adaptive_timeout(1.5, "1096ms") >= 3.5
+
+    attempts: dict[int, int] = {}
+    seen_timeouts: list[float] = []
+
+    monkeypatch.setattr(
+        "khopesh.engines.netscan_engine.discover_host_profile",
+        lambda host, timeout=1.5: {
+            "ip": host,
+            "ip_version": 4,
+            "is_local_machine": False,
+            "icmp_alive": True,
+            "arp_alive": False,
+            "rtt_ms": "1096ms",
+            "ttl": 242,
+            "mac": "",
+            "vendor": "",
+            "hostname": "",
+        },
+    )
+
+    def _flaky_probe(host: str, port: int, timeout: float = 1.5) -> tuple[str, OpenPortObservation | None]:
+        seen_timeouts.append(timeout)
+        attempts[port] = attempts.get(port, 0) + 1
+        if port == 443:
+            # First SYN packet dropped by home router / ISP under burst; second attempt succeeds!
+            if attempts[port] == 1:
+                return "filtered", None
+            return "open", OpenPortObservation(host, 443, banner="HTTP/1.1 200 OK\r\nServer: Vercel\r\n\r\n", tls_version="TLSv1.3")
+        return "closed", None
+
+    monkeypatch.setattr("khopesh.engines.netscan_engine.probe_tcp_port", _flaky_probe)
+
+    report = scan_network_targets("216.198.79.1", ports=[80, 443], timeout=1.5, offline=True)
+    assert attempts[443] == 2
+    assert any(t >= 3.5 for t in seen_timeouts)
+    assert report.host_profiles[0]["open_count"] == 1
+    assert any(f.line == 443 for f in report.findings)
+
+
+def test_hosting_intel_edge_cdn_isp_smtp_and_tls_stack() -> None:
+    from khopesh.engines.netscan_engine import extract_http_stack_hints, lookup_ip_hosting_intel
+    from khopesh.reporters.text_reporter import format_terminal_summary
+
+    vercel_banner = "HTTP/1.1 200 OK\r\nServer: Vercel\r\nX-Vercel-Id: fra1::abc-123\r\n\r\n"
+    info = lookup_ip_hosting_intel("216.198.79.1", [vercel_banner], allow_online=False)
+    assert "Vercel Edge Network" in info["hosting"]
+    assert "Vercel-Region: fra1" in extract_http_stack_hints(vercel_banner)
+    assert parse_service_banner(25, "452 syntax error (connecting)\r\n") == ("smtp-proxy", "ISP Transparent SMTP Filter", "")
+    assert "Managed Cloud / Anycast Edge" in infer_os_from_signals(242, {80, 443}, [vercel_banner], hosting=info["hosting"])
+
+    # Verify terminal output renders Hosting / ASN & Detected Services
+    from khopesh.models import ScanReport
+    rep = ScanReport(
+        target_path="netscan://andro-dev.com",
+        scanned_at="2026-11-28T00:00:00Z",
+        duration_seconds=1.0,
+        files_scanned=3,
+        engines_enabled=["NETWORK"],
+        host_profiles=[
+            {
+                "ip": "andro-dev.com",
+                "resolved_ip": "216.198.79.1",
+                "alive": True,
+                "status": "ONLINE",
+                "hostname": "Not advertised",
+                "hosting": "Vercel Edge Network | AMAZON-02 (AS16509)",
+                "asn": "AS16509",
+                "mac": "Not in ARP",
+                "vendor": "N/A",
+                "os_guess": "Managed Cloud / Anycast Edge (Linux Container Backend, Edge TTL=242)",
+                "ttl": 242,
+                "rtt_ms": "52ms",
+                "ports_probed": 55,
+                "open_count": 1,
+                "closed_count": 0,
+                "filtered_count": 54,
+                "open_services": [
+                    {
+                        "port": 443,
+                        "service": "https",
+                        "version": "Vercel",
+                        "version_display": "Vercel (version hidden by server hardening)",
+                        "stack": "HTTP/1.1 200 OK | Vercel-Region: fra1 | TLSv1.3 / TLS_AES_128_GCM_SHA256 / Cert: Let's Encrypt",
+                    }
+                ],
+            }
+        ],
+    )
+    rendered = format_terminal_summary(rep, color=False)
+    assert "Vercel Edge Network | AMAZON-02 (AS16509)" in rendered
+    assert "Detected Services, Versions & Stack:" in rendered
+    assert "Cert: Let's Encrypt" in rendered

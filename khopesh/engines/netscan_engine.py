@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import platform
 import re
 import socket
@@ -15,6 +16,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import lru_cache
 from typing import Any
 
 from khopesh.cve_intel import (
@@ -90,6 +92,10 @@ class OpenPortObservation:
     banner: str = ""
     tls_version: str | None = None
     tls_error: str | None = None
+    tls_cipher: str | None = None
+    tls_issuer: str | None = None
+    tls_subject: str | None = None
+    http_stack: str = ""
 
 
 def lookup_mac_vendor(mac: str, allow_online: bool = True) -> str:
@@ -124,21 +130,123 @@ def lookup_mac_vendor(mac: str, allow_online: bool = True) -> str:
     return "Unlisted IEEE OUI"
 
 
+EDGE_CDN_SIGNATURES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("Vercel Edge Network", re.compile(r"(?im)^(?:Server:\s*Vercel|X-Vercel-Id:)", re.IGNORECASE)),
+    ("Cloudflare CDN / WAF", re.compile(r"(?im)^(?:Server:\s*cloudflare|CF-Ray:)", re.IGNORECASE)),
+    ("AWS CloudFront / S3", re.compile(r"(?im)^(?:Server:\s*(?:CloudFront|AmazonS3)|X-Amz-Cf-Id:)", re.IGNORECASE)),
+    ("Netlify Edge", re.compile(r"(?im)^(?:Server:\s*Netlify|X-Nf-Request-Id:)", re.IGNORECASE)),
+    ("GitHub Pages (Fastly)", re.compile(r"(?im)^(?:Server:\s*GitHub\.com|X-GitHub-Request-Id:)", re.IGNORECASE)),
+    ("Fastly CDN", re.compile(r"(?im)^(?:X-Fastly-Request-ID:|Via:.*varnish)", re.IGNORECASE)),
+    ("Google Cloud / Frontend", re.compile(r"(?im)^(?:Server:\s*(?:gws|ESF|Google Frontend)|Via:.*google)", re.IGNORECASE)),
+    ("Microsoft Azure Edge", re.compile(r"(?im)^(?:X-Azure-Ref:|X-MSEdge-Ref:)", re.IGNORECASE)),
+    ("Fly.io Edge", re.compile(r"(?im)^(?:Server:\s*Fly/|Fly-Request-Id:)", re.IGNORECASE)),
+    ("Akamai Ghost Edge", re.compile(r"(?im)^(?:Server:\s*AkamaiGHost|X-Akamai-Transformed:)", re.IGNORECASE)),
+)
+
+
+@lru_cache(maxsize=256)
+def _query_ripe_asn(ip_str: str) -> tuple[str, str]:
+    """Query RIPE Stat BGP prefix-overview API (free, no key) for `(ASN, Holder)`."""
+    try:
+        addr = ipaddress.ip_address(ip_str)
+        if addr.is_private or addr.is_loopback or addr.is_link_local:
+            return "", ""
+    except ValueError:
+        return "", ""
+
+    url = f"https://stat.ripe.net/data/prefix-overview/data.json?resource={urllib.parse.quote(ip_str)}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Khopesh/1.2"})
+    try:
+        with urllib.request.urlopen(req, timeout=1.8) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        data = payload.get("data", {}) if isinstance(payload, dict) else {}
+        asns = data.get("asns", []) if isinstance(data, dict) else []
+        if isinstance(asns, list) and asns and isinstance(asns[0], dict):
+            asn_num = str(asns[0].get("asn") or "").strip()
+            holder = str(asns[0].get("holder") or "").strip()
+            return (f"AS{asn_num}" if asn_num else ""), holder
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+        pass
+    return "", ""
+
+
+def lookup_ip_hosting_intel(ip_str: str, banners: list[str], allow_online: bool = True) -> dict[str, str]:
+    """Identify Hosting Provider, CDN/Edge platform, and BGP ASN for `ip_str`."""
+    edge_provider = ""
+    combined = "\n".join(banners)
+    for label, rx in EDGE_CDN_SIGNATURES:
+        if rx.search(combined):
+            edge_provider = label
+            break
+
+    try:
+        addr = ipaddress.ip_address(ip_str)
+        if addr.is_loopback:
+            return {"hosting": "Local Loopback Interface", "asn": "Local"}
+        if addr.is_private or addr.is_link_local:
+            return {"hosting": edge_provider or "Local Private Network (RFC1918 LAN)", "asn": "Private LAN"}
+    except ValueError:
+        pass
+
+    asn, holder = _query_ripe_asn(ip_str) if allow_online else ("", "")
+    parts: list[str] = []
+    if edge_provider:
+        parts.append(edge_provider)
+    if holder and holder.lower() not in edge_provider.lower():
+        parts.append(f"{holder} ({asn})" if asn else holder)
+    elif asn:
+        parts.append(asn)
+
+    hosting_str = " | ".join(parts) if parts else "External Public Host (ASN not advertised)"
+    return {"hosting": hosting_str, "asn": asn}
+
+
+def extract_http_stack_hints(banner: str) -> str:
+    """Extract backend framework, runtime, redirect, or proxy hints from HTTP headers."""
+    if not banner or not (banner.upper().startswith("HTTP/") or "Server:" in banner):
+        return ""
+    hints: list[str] = []
+    first_line = banner.splitlines()[0].strip()
+    if re.match(r"^HTTP/\d(?:\.\d)?\s+\d{3}", first_line, re.IGNORECASE):
+        hints.append(first_line[:42])
+    for hdr_label, pattern in (
+        ("Powered-By", r"(?im)^X-Powered-By:\s*([^\r\n]+)"),
+        ("ASP.NET", r"(?im)^X-AspNet-Version:\s*([^\r\n]+)"),
+        ("Generator", r"(?im)^X-Generator:\s*([^\r\n]+)"),
+        ("Via", r"(?im)^Via:\s*([^\r\n]+)"),
+        ("Vercel-Region", r"(?im)^X-Vercel-Id:\s*([a-z0-9]+):"),
+        ("CF-Ray", r"(?im)^CF-Ray:\s*([^\r\n]+)"),
+    ):
+        m = re.search(pattern, banner)
+        if m:
+            hints.append(f"{hdr_label}: {m.group(1).strip()[:36]}")
+    return " | ".join(hints[:3])
+
+
 def infer_os_from_signals(
     ttl: int | None,
     open_ports: set[int],
     banners: list[str],
     hostname: str = "",
     vendor: str = "",
+    hosting: str = "",
 ) -> str:
     joined = " ".join(banners).lower()
-    h_low = f"{hostname} {vendor}".lower()
+    h_low = f"{hostname} {vendor} {hosting}".lower()
     if "ubuntu" in joined:
-        return "Linux (Ubuntu)"
+        return f"Linux — Ubuntu{f' (TTL={ttl})' if ttl else ''}"
     if "debian" in joined:
-        return "Linux (Debian)"
-    if "microsoft-iis" in joined or "microsoft-httpapi" in joined:
-        return "Windows"
+        return f"Linux — Debian{f' (TTL={ttl})' if ttl else ''}"
+    if any(k in joined for k in ("centos", "rhel", ".el8", ".el9", "red hat", "almalinux", "rocky")):
+        return f"Linux — RHEL / CentOS / Rocky{f' (TTL={ttl})' if ttl else ''}"
+    if "alpine" in joined:
+        return f"Linux — Alpine{f' (TTL={ttl})' if ttl else ''}"
+    if "freebsd" in joined:
+        return f"FreeBSD{f' (TTL={ttl})' if ttl else ''}"
+    if "openbsd" in joined:
+        return f"OpenBSD{f' (TTL={ttl})' if ttl else ''}"
+    if "microsoft-iis" in joined or "microsoft-httpapi" in joined or "asp.net" in joined:
+        return f"Windows Server{f' (TTL={ttl})' if ttl else ''}"
     if 62078 in open_ports or any(k in h_low for k in ("iphone", "ipad")):
         return "Apple iOS / iPadOS Device"
     if 5555 in open_ports or any(k in h_low for k in ("poco", "redmi", "xiaomi", "galaxy", "samsung", "android", "pixel")):
@@ -147,17 +255,22 @@ def infer_os_from_signals(
         return f"Windows{f' (TTL={ttl})' if ttl else ''}"
     if 548 in open_ports or "macbook" in h_low or "apple" in h_low:
         return f"Apple iOS / macOS{f' (TTL={ttl})' if ttl else ''}"
+    if any(k in h_low for k in ("vercel", "cloudflare", "cloudfront", "netlify", "fastly", "github pages", "akamai", "fly.io")):
+        return f"Managed Cloud / Anycast Edge (Linux Container Backend{f', Edge TTL={ttl}' if ttl else ''})"
+    if any(k in joined for k in ("apache", "nginx", "openresty", "gunicorn", "uvicorn", "openssh")):
+        if ttl is None or ttl <= 64 or ttl > 200:
+            return f"Linux / Unix Server{f' (TTL={ttl})' if ttl else ''}"
     if 7547 in open_ports or any(k in h_low for k in ("tp-link", "zte", "mikrotik", "ubiquiti")):
         return f"Network Router / Gateway{f' (TTL={ttl})' if ttl else ''}"
 
     if ttl is not None:
         if ttl <= 64:
-            return f"Linux / Android / macOS / iOS (TTL={ttl})"
+            return f"Linux / Unix / Android / macOS (TTL={ttl})"
         if ttl <= 128:
             return f"Windows (TTL={ttl})"
-        return f"Network Router / Appliance (TTL={ttl})"
+        return f"Network Appliance / Anycast Load Balancer (TTL={ttl})"
 
-    return "Undetermined (ICMP blocked & no OS-identifying ports)"
+    return "Undetermined (ICMP blocked & no OS-identifying banners)"
 
 
 def _strip_ipv6_brackets(raw: str) -> str:
@@ -408,7 +521,9 @@ def parse_service_banner(port: int, banner: str, is_tls: bool = False) -> tuple[
             return http_svc, "PHP", m_xpb.group(1)
         return http_svc, "HTTP Server", ""
 
-    # SMTP / IMAP / POP3
+    # SMTP / ISP Transparent SMTP Proxy / IMAP / POP3
+    if port == 25 and ("452 syntax error" in text.lower() or "smtp-proxy" in text.lower()):
+        return "smtp-proxy", "ISP Transparent SMTP Filter", ""
     m = re.search(r"\bExim\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?)", text, re.IGNORECASE)
     if m:
         return "smtp", "Exim", m.group(1)
@@ -718,37 +833,97 @@ def _hardening_guidance_for_port(port: int, svc: str) -> str:
     )
 
 
-def _probe_tls_http(host: str, port: int, timeout: float) -> tuple[str, str | None, str | None]:
-    """Attempt a TLS handshake + HTTP HEAD probe on `(host, port)` (IPv4 or IPv6)."""
+@lru_cache(maxsize=512)
+def _resolve_connect_addr(bare_host: str) -> str:
+    """Resolve a hostname once to avoid 50+ concurrent DNS lookups during port sweeps."""
+    try:
+        ipaddress.ip_address(bare_host)
+        return bare_host
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(bare_host, None, proto=socket.IPPROTO_TCP)
+        if infos:
+            return str(infos[0][4][0])
+    except OSError:
+        pass
+    return bare_host
+
+
+def _adaptive_timeout(base_timeout: float, rtt_ms_raw: str) -> float:
+    """Scale per-port TCP timeout based on observed ICMP RTT (similar to Nmap RTT adaptation)."""
+    m = re.search(r"(\d+(?:\.\d+)?)", rtt_ms_raw or "")
+    if not m:
+        return max(base_timeout, 2.0)
+    rtt_sec = float(m.group(1)) / 1000.0
+    return max(base_timeout, min(6.0, rtt_sec * 2.5 + 1.0))
+
+
+def _extract_cert_party(entries: Any) -> str:
+    """Extract CommonName or OrganizationName from `ssock.getpeercert()` RDN tuples."""
+    if not isinstance(entries, tuple):
+        return ""
+    org = ""
+    cn = ""
+    for rdn in entries:
+        if not isinstance(rdn, tuple):
+            continue
+        for item in rdn:
+            if isinstance(item, tuple) and len(item) == 2:
+                k, v = str(item[0]), str(item[1]).strip()
+                if k == "organizationName" and not org:
+                    org = v
+                elif k == "commonName" and not cn:
+                    cn = v
+    return org or cn
+
+
+def _probe_tls_http(
+    host: str,
+    port: int,
+    timeout: float,
+) -> tuple[str, str | None, str | None, str | None, str | None, str | None]:
+    """Attempt a TLS handshake + HTTP/1.1 HEAD probe and extract TLS version, cipher, and certificate info."""
     bare_host = _strip_ipv6_brackets(host)
+    connect_addr = _resolve_connect_addr(bare_host)
     ctx = ssl.create_default_context()
     try:
-        with socket.create_connection((bare_host, port), timeout=timeout) as raw_sock:
+        ctx.set_alpn_protocols(["http/1.1"])
+    except (NotImplementedError, ssl.SSLError):
+        pass
+    try:
+        with socket.create_connection((connect_addr, port), timeout=timeout) as raw_sock:
             raw_sock.settimeout(timeout)
             with ctx.wrap_socket(raw_sock, server_hostname=bare_host) as ssock:
                 tls_ver = ssock.version()
+                cipher_tuple = ssock.cipher()
+                tls_cipher = cipher_tuple[0] if cipher_tuple else None
+                cert = ssock.getpeercert() or {}
+                tls_issuer = _extract_cert_party(cert.get("issuer")) or None
+                tls_subject = _extract_cert_party(cert.get("subject")) or None
                 req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host)}\r\nUser-Agent: Khopesh/1.2\r\nConnection: close\r\n\r\n"
                 ssock.sendall(req.encode("ascii", errors="ignore"))
-                banner = ssock.recv(1024).decode("latin1", errors="ignore")
-                return banner, tls_ver, None
+                banner = ssock.recv(2048).decode("latin1", errors="ignore")
+                return banner, tls_ver, None, tls_cipher, tls_issuer, tls_subject
     except ssl.SSLCertVerificationError as exc:
-        return "", None, (exc.verify_message or "certificate verification failed")
+        return "", None, (exc.verify_message or "certificate verification failed"), None, None, None
     except OSError:
-        return "", None, None
+        return "", None, None, None, None, None
 
 
 def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, OpenPortObservation | None]:
     """Port-agnostic multi-stage TCP service & version probe (supports IPv4 and IPv6).
 
-    1. Connects via TCP (`closed` on RST, `filtered` on timeout).
+    1. Resolves hostname once (cached) and connects via TCP (`closed` on RST, `filtered` on timeout).
     2. For implicit TLS ports, performs TLS handshake + HTTP HEAD.
     3. For ANY other port (e.g. `22`, `80`, `8899`), waits briefly for a server-speaks-first greeting
        (SSH, FTP, SMTP, MySQL); if the service stays silent (client-speaks-first protocol like HTTP
        on arbitrary port `8899`), automatically sends an HTTP `HEAD /` probe on the open socket!
     """
     bare_host = _strip_ipv6_brackets(host)
+    connect_addr = _resolve_connect_addr(bare_host)
     try:
-        sock = socket.create_connection((bare_host, port), timeout=timeout)
+        sock = socket.create_connection((connect_addr, port), timeout=timeout)
     except ConnectionRefusedError:
         return "closed", None
     except TimeoutError:
@@ -761,10 +936,13 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
     banner = ""
     tls_ver: str | None = None
     tls_err: str | None = None
+    tls_cipher: str | None = None
+    tls_issuer: str | None = None
+    tls_subject: str | None = None
 
     if port in IMPLICIT_TLS_PORTS:
         sock.close()
-        banner, tls_ver, tls_err = _probe_tls_http(bare_host, port, timeout)
+        banner, tls_ver, tls_err, tls_cipher, tls_issuer, tls_subject = _probe_tls_http(bare_host, port, timeout)
     else:
         with sock:
             # Stage 1: Check if server speaks first (SSH, FTP, SMTP, POP3, MySQL, etc.)
@@ -784,10 +962,10 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
                 try:
                     req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host, port)}\r\nUser-Agent: Khopesh/1.2\r\nConnection: close\r\n\r\n"
                     sock.sendall(req.encode("ascii", errors="ignore"))
-                    raw_resp = sock.recv(1024)
+                    raw_resp = sock.recv(2048)
                     # Detect TLS Alert record (\x15\x03) on custom HTTPS port (e.g. 8899 speaking TLS!)
                     if len(raw_resp) >= 2 and raw_resp[0] == 0x15 and raw_resp[1] == 0x03:
-                        banner, tls_ver, tls_err = _probe_tls_http(bare_host, port, timeout)
+                        banner, tls_ver, tls_err, tls_cipher, tls_issuer, tls_subject = _probe_tls_http(bare_host, port, timeout)
                     else:
                         banner = raw_resp.decode("latin1", errors="ignore")
                 except OSError:
@@ -801,6 +979,10 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
             banner=banner,
             tls_version=tls_ver,
             tls_error=tls_err,
+            tls_cipher=tls_cipher,
+            tls_issuer=tls_issuer,
+            tls_subject=tls_subject,
+            http_stack=extract_http_stack_hints(banner),
         ),
     )
 
@@ -820,21 +1002,30 @@ def scan_network_targets(
 
     raw_profiles: dict[str, dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=min(32, max(1, len(hosts)))) as dpool:
-        fut_map = {dpool.submit(discover_host_profile, h, min(1.5, timeout)): h for h in hosts}
+        fut_map = {dpool.submit(discover_host_profile, h, max(1.5, timeout)): h for h in hosts}
         for fut in as_completed(fut_map):
             h = fut_map[fut]
             raw_profiles[h] = fut.result()
+
+    # Pre-warm single DNS lookup per host & compute RTT-adaptive timeout per host
+    host_timeouts: dict[str, float] = {}
+    for h in hosts:
+        _resolve_connect_addr(_strip_ipv6_brackets(h))
+        rtt_str = str(raw_profiles[h].get("rtt_ms") or "")
+        host_timeouts[h] = _adaptive_timeout(timeout, rtt_str) if rtt_str else timeout
 
     probes = [(h, p) for h in hosts for p in port_list]
     findings: list[Finding] = []
     open_by_host: dict[str, list[OpenPortObservation]] = {h: [] for h in hosts}
     closed_count: dict[str, int] = {h: 0 for h in hosts}
-    filtered_count: dict[str, int] = {h: 0 for h in hosts}
+    filtered_ports_by_host: dict[str, list[int]] = {h: [] for h in hosts}
 
-    with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(probes)))) as pool:
-        p_futs = {pool.submit(probe_tcp_port, h, p, timeout): (h, p) for h, p in probes}
+    # Pace single-host concurrency (<= 20 concurrent SYNs/host) to prevent home router NAT / ISP SYN drops
+    paced_workers = min(max_workers, max(1, min(len(probes), len(hosts) * 20)))
+    with ThreadPoolExecutor(max_workers=paced_workers) as pool:
+        p_futs = {pool.submit(probe_tcp_port, h, p, host_timeouts[h]): (h, p) for h, p in probes}
         for p_fut in as_completed(p_futs):
-            h, _ = p_futs[p_fut]
+            h, p = p_futs[p_fut]
             res: Any = p_fut.result()
             if isinstance(res, tuple):
                 state, obs = res
@@ -848,7 +1039,42 @@ def scan_network_targets(
             elif state == "closed":
                 closed_count[h] += 1
             else:
-                filtered_count[h] += 1
+                filtered_ports_by_host[h].append(p)
+
+    # Nmap-style 1x retry pass for timed-out ("filtered") ports on responsive/single-host targets
+    retry_probes: list[tuple[str, int]] = []
+    for h in hosts:
+        prof = raw_profiles[h]
+        is_responsive = bool(prof["is_local_machine"] or prof["icmp_alive"] or prof["arp_alive"] or open_by_host[h] or closed_count[h] > 0)
+        if (is_responsive or len(hosts) <= 2) and filtered_ports_by_host[h]:
+            for p in filtered_ports_by_host[h]:
+                retry_probes.append((h, p))
+            filtered_ports_by_host[h] = []
+
+    if retry_probes:
+        with ThreadPoolExecutor(max_workers=min(10, len(retry_probes))) as rpool:
+            r_futs = {
+                rpool.submit(probe_tcp_port, h, p, min(6.5, host_timeouts[h] * 1.4)): (h, p)
+                for h, p in retry_probes
+            }
+            for r_fut in as_completed(r_futs):
+                h, p = r_futs[r_fut]
+                r_res: Any = r_fut.result()
+                if isinstance(r_res, tuple):
+                    state, obs = r_res
+                else:
+                    obs = r_res
+                    state = "open" if obs is not None else "filtered"
+
+                if state == "open" and obs is not None:
+                    open_by_host[h].append(obs)
+                    findings.extend(evaluate_open_port(obs, offline=offline, warnings_out=scan_warnings))
+                elif state == "closed":
+                    closed_count[h] += 1
+                else:
+                    filtered_ports_by_host[h].append(p)
+
+    filtered_count: dict[str, int] = {h: len(filtered_ports_by_host[h]) for h in hosts}
 
     host_profiles: list[dict[str, Any]] = []
     for h in hosts:
@@ -872,13 +1098,18 @@ def scan_network_targets(
             reasons.append(f"{closed_n} TCP RST")
 
         status_str = f"ONLINE ({', '.join(reasons)})" if alive else "OFFLINE / UNREACHABLE (No ICMP, ARP, or TCP response)"
+        resolved_ip = _resolve_connect_addr(_strip_ipv6_brackets(h))
+        banners_list = [o.banner for o in obs_list]
+        hosting_info = lookup_ip_hosting_intel(resolved_ip, banners_list, allow_online=not offline) if alive else {"hosting": "N/A", "asn": ""}
+
         os_guess = (
             infer_os_from_signals(
                 prof["ttl"],
                 open_ports_set,
-                [o.banner for o in obs_list],
+                banners_list,
                 hostname=str(prof["hostname"]),
                 vendor=str(prof["vendor"]),
+                hosting=hosting_info["hosting"],
             )
             if alive
             else "N/A (Host Unreachable)"
@@ -887,11 +1118,20 @@ def scan_network_targets(
         services_summary = []
         for o in obs_list:
             svc, prod, ver = parse_service_banner(o.port, o.banner, is_tls=bool(o.tls_version or o.tls_error))
+            ver_display = f"{prod} {ver}".strip() if prod else "Version hidden / not advertised"
+            if prod and not ver and prod not in ("ISP Transparent SMTP Filter", "HTTP Server"):
+                ver_display = f"{prod} (version hidden by server hardening)"
+            tls_parts = [x for x in (o.tls_version, o.tls_cipher, f"Cert: {o.tls_issuer}" if o.tls_issuer else None) if x]
+            stack_str = " | ".join(x for x in (o.http_stack or extract_http_stack_hints(o.banner), " / ".join(tls_parts)) if x)
             services_summary.append(
                 {
                     "port": o.port,
                     "service": svc,
+                    "product": prod,
+                    "version_number": ver,
                     "version": f"{prod} {ver}".strip(),
+                    "version_display": ver_display,
+                    "stack": stack_str,
                     "banner": (o.banner.splitlines()[0][:100] if o.banner else ""),
                 }
             )
@@ -900,9 +1140,12 @@ def scan_network_targets(
             host_profiles.append(
                 {
                     "ip": h,
+                    "resolved_ip": resolved_ip,
                     "alive": alive,
                     "status": status_str,
                     "hostname": prof["hostname"] or "Not advertised",
+                    "hosting": hosting_info["hosting"],
+                    "asn": hosting_info["asn"],
                     "mac": prof["mac"] or ("Local Loopback/NIC" if prof["is_local_machine"] else "Not in ARP (off-LAN or offline)"),
                     "vendor": prof["vendor"] or ("This Machine" if prof["is_local_machine"] else "N/A"),
                     "os_guess": os_guess,

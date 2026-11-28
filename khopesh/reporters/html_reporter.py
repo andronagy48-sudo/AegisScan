@@ -65,20 +65,34 @@ def to_html_dashboard(report: ScanReport) -> str:
                     f"Run with <code>--ports 1-1024</code> to sweep additional ports."
                     f"</div>"
                 )
+            ip_lbl = f"{hp['ip']} ({hp['resolved_ip']})" if hp.get("resolved_ip") and hp["resolved_ip"] != hp["ip"] else str(hp["ip"])
+            svc_rows = ""
+            if hp.get("open_services"):
+                items_li = "".join(
+                    f"<li><code>{int(s['port'])}/tcp</code> <strong>{html.escape(str(s['service']))}</strong>: "
+                    f"{html.escape(str(s.get('version_display') or s.get('version') or ''))}"
+                    + (f" <span style='color:var(--muted);'>({html.escape(str(s['stack']))})</span>" if s.get("stack") else "")
+                    + "</li>"
+                    for s in hp["open_services"]
+                )
+                svc_rows = f'<ul style="margin-top:8px;padding-left:18px;font-size:13px;">{items_li}</ul>'
+
             cards.append(
                 f"""<div class="card" style="display:flex;flex-direction:column;gap:8px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                    <div style="font-size:17px;font-weight:800;font-family:Consolas,monospace;">Host: {html.escape(str(hp['ip']))}</div>
+                    <div style="font-size:17px;font-weight:800;font-family:Consolas,monospace;">Host: {html.escape(ip_lbl)}</div>
                     <span class="tag" style="color:{badge_col};border-color:{badge_col};font-weight:700;">{html.escape(str(hp['status']))}</span>
                   </div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:13px;margin-top:4px;">
-                    <div><span style="color:var(--muted);">Hostname / NetBIOS:</span> <code>{html.escape(str(hp['hostname']))}</code></div>
+                    <div><span style="color:var(--muted);">Hostname / PTR:</span> <code>{html.escape(str(hp['hostname']))}</code></div>
+                    <div><span style="color:var(--muted);">Hosting / Cloud / ASN:</span> <code>{html.escape(str(hp.get('hosting', 'N/A')))}</code></div>
                     <div><span style="color:var(--muted);">MAC Address:</span> <code>{html.escape(str(hp['mac']))}</code></div>
                     <div><span style="color:var(--muted);">Hardware / Wi-Fi Vendor:</span> {html.escape(str(hp['vendor']))}</div>
-                    <div><span style="color:var(--muted);">OS / Device Fingerprint:</span> {html.escape(str(hp['os_guess']))}</div>
+                    <div><span style="color:var(--muted);">OS / Platform:</span> {html.escape(str(hp['os_guess']))}</div>
                     <div><span style="color:var(--muted);">Ping Latency:</span> <code>{html.escape(str(hp['rtt_ms']))}</code></div>
                     <div><span style="color:var(--muted);">Port States ({int(hp['ports_probed'])} probed):</span> <strong>{int(hp['open_count'])}</strong> Open &middot; <strong>{int(hp['closed_count'])}</strong> Closed (RST) &middot; <strong>{int(hp['filtered_count'])}</strong> Filtered</div>
                   </div>
+                  {svc_rows}
                   {note_html}
                 </div>"""
             )
