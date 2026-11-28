@@ -1,4 +1,4 @@
-"""Authorized Network Host Discovery, Port, Service Version, CVE & Remediation Scanner."""
+"""Authorized Network Host Discovery, Port-Agnostic Service Fingerprinting, CVE & Remediation Scanner."""
 
 from __future__ import annotations
 
@@ -14,193 +14,65 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
+from aegisscan.versioning import is_version_affected
 
-# 55 high-signal ports covering Servers, Databases, Windows, macOS/iOS, Android, Routers, Printers & IoT
 DEFAULT_SCAN_PORTS: tuple[int, ...] = (
-    21,     # FTP
-    22,     # SSH
-    23,     # Telnet
-    25,     # SMTP
-    53,     # DNS
-    80,     # HTTP
-    110,    # POP3
-    111,    # RPCBind
-    135,    # MSRPC
-    139,    # NetBIOS-SSN
-    143,    # IMAP
-    389,    # LDAP
-    443,    # HTTPS
-    445,    # SMB
-    548,    # Apple AFP
-    554,    # RTSP (IP Cameras / Media)
-    631,    # IPP / CUPS Printing
-    873,    # Rsync
-    993,    # IMAPS
-    995,    # POP3S
-    1433,   # MSSQL
-    1521,   # Oracle DB
-    1883,   # MQTT (IoT)
-    1900,   # UPnP / SSDP TCP
-    2049,   # NFS
-    2375,   # Docker Daemon API (unencrypted)
-    2376,   # Docker Daemon TLS
-    2869,   # Windows UPnP / ICSLAP
-    3000,   # Node / Grafana / Dev Web
-    3306,   # MySQL / MariaDB
-    3389,   # RDP
-    3689,   # Apple DAAP / iTunes
-    5000,   # UPnP / AirPlay / Flask / Synology
-    5357,   # Windows WSDAPI (Device Discovery)
-    5432,   # PostgreSQL
-    5555,   # Android ADB over TCP
-    5900,   # VNC
-    5985,   # WinRM HTTP
-    5986,   # WinRM HTTPS
-    6379,   # Redis
-    7000,   # Apple AirPlay Receiver
-    7547,   # TR-069 Router CWMP
-    8000,   # HTTP-Alt
-    8008,   # Google Cast / Chromecast HTTP
-    8009,   # Google Cast / AJP
-    8080,   # HTTP-Proxy / Web Admin
-    8123,   # Home Assistant
-    8443,   # HTTPS-Alt
-    8888,   # Web Admin Alt
-    9000,   # Portainer / PHP-FPM / SonarQube
-    9090,   # Cockpit / Prometheus
-    9100,   # JetDirect RAW Printer
-    9200,   # Elasticsearch
-    27017,  # MongoDB
-    62078,  # Apple iOS Lockdownd (iPhone / iPad sync)
+    21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 389, 443, 445, 548, 554, 631,
+    873, 993, 995, 1433, 1521, 1883, 1900, 2049, 2375, 2376, 2869, 3000, 3306, 3389,
+    3689, 5000, 5357, 5432, 5555, 5900, 5985, 5986, 6379, 7000, 7547, 8000, 8008,
+    8009, 8080, 8123, 8443, 8888, 9000, 9090, 9100, 9200, 27017, 62078,
 )
 
-HTTP_LIKE_PORTS = {80, 443, 631, 3000, 5000, 5357, 5985, 5986, 7000, 7547, 8000, 8008, 8080, 8123, 8443, 8888, 9000, 9090, 9200}
-TLS_LIKE_PORTS = {443, 993, 995, 2376, 5986, 8443}
+IMPLICIT_TLS_PORTS = {443, 465, 636, 993, 995, 2376, 5986, 8443, 9443}
 MAX_HOSTS_PER_SCAN = 256
 MAX_PORTS_PER_HOST = 10000
 
 WELL_KNOWN_SERVICES: dict[int, str] = {
-    21: "ftp",
-    22: "ssh",
-    23: "telnet",
-    25: "smtp",
-    53: "dns",
-    80: "http",
-    110: "pop3",
-    111: "rpcbind",
-    135: "msrpc",
-    139: "netbios-ssn",
-    143: "imap",
-    389: "ldap",
-    443: "https",
-    445: "microsoft-ds (SMB)",
-    548: "afp (Apple Filing)",
-    554: "rtsp (Camera/Media)",
-    631: "ipp (Printer)",
-    873: "rsync",
-    993: "imaps",
-    995: "pop3s",
-    1433: "mssql",
-    1521: "oracle-tns",
-    1883: "mqtt (IoT)",
-    1900: "upnp",
-    2049: "nfs",
-    2375: "docker-api",
-    2376: "docker-tls",
-    2869: "ms-icslap (UPnP)",
-    3000: "http-dev",
-    3306: "mysql",
-    3389: "ms-wbt-server (RDP)",
-    3689: "daap",
-    5000: "upnp/airplay/http",
-    5357: "wsdapi (Windows HTTP)",
-    5432: "postgresql",
-    5555: "android-adb",
-    5900: "vnc",
-    5985: "winrm-http",
-    5986: "winrm-https",
-    6379: "redis",
-    7000: "airplay",
-    7547: "tr-069 (Router CWMP)",
-    8000: "http-alt",
-    8008: "google-cast-http",
-    8009: "google-cast/ajp",
-    8080: "http-proxy",
-    8123: "home-assistant",
-    8443: "https-alt",
-    8888: "http-admin",
-    9000: "http-mgmt",
-    9090: "cockpit/http-mgmt",
-    9100: "jetdirect-printer",
-    9200: "elasticsearch",
-    27017: "mongodb",
-    62078: "iphone-sync (lockdownd)",
+    21: "ftp", 22: "ssh", 23: "telnet", 25: "smtp", 53: "dns", 80: "http",
+    110: "pop3", 111: "rpcbind", 135: "msrpc", 139: "netbios-ssn", 143: "imap",
+    389: "ldap", 443: "https", 445: "microsoft-ds (SMB)", 548: "afp", 554: "rtsp",
+    631: "ipp", 873: "rsync", 993: "imaps", 995: "pop3s", 1433: "mssql",
+    1521: "oracle-tns", 1883: "mqtt", 1900: "upnp", 2049: "nfs", 2375: "docker-api",
+    2376: "docker-tls", 2869: "upnp-icslap", 3000: "http-dev", 3306: "mysql",
+    3389: "ms-wbt-server (RDP)", 3689: "daap", 5000: "http-alt", 5357: "wsdapi",
+    5432: "postgresql", 5555: "android-adb", 5900: "vnc", 5985: "winrm-http",
+    5986: "winrm-https", 6379: "redis", 7000: "airplay", 7547: "tr-069",
+    8000: "http-alt", 8008: "google-cast", 8009: "ajp13", 8080: "http-proxy",
+    8123: "home-assistant", 8443: "https-alt", 8888: "http-admin", 9000: "http-mgmt",
+    9090: "cockpit", 9100: "jetdirect", 9200: "elasticsearch", 27017: "mongodb",
+    62078: "iphone-sync",
 }
 
-# Common IEEE MAC OUI Vendor prefixes (uppercase XX:XX:XX)
 OUI_VENDORS: dict[str, str] = {
-    "00:0C:29": "VMware",
-    "00:50:56": "VMware",
-    "08:00:27": "Oracle VirtualBox",
-    "00:15:5D": "Microsoft Hyper-V",
-    "B8:27:EB": "Raspberry Pi Foundation",
-    "DC:A6:32": "Raspberry Pi Foundation",
-    "E4:5F:01": "Raspberry Pi Foundation",
-    "24:0A:C4": "Espressif (ESP32/IoT)",
-    "30:AE:A4": "Espressif (ESP32/IoT)",
-    "A4:83:E7": "Apple, Inc.",
-    "F0:18:98": "Apple, Inc.",
-    "BC:D0:74": "Apple, Inc.",
-    "3C:22:FB": "Apple, Inc.",
-    "AC:DE:48": "Apple, Inc.",
-    "28:CF:E9": "Apple, Inc.",
-    "D0:81:7A": "Apple, Inc.",
-    "00:1A:11": "Google, Inc.",
-    "3C:5A:B4": "Google, Inc.",
-    "F4:F5:D8": "Google, Inc.",
-    "28:39:5E": "Samsung Electronics",
-    "50:01:BB": "Samsung Electronics",
-    "8C:F5:A3": "Samsung Electronics",
-    "BC:14:85": "Samsung Electronics",
-    "64:CC:2E": "Xiaomi Communications",
-    "28:6C:07": "Xiaomi Communications",
-    "F8:A4:5F": "Xiaomi Communications",
-    "E8:98:47": "Xiaomi Communications",
-    "7C:1D:D9": "Xiaomi Communications",
-    "D4:76:EA": "ZTE Corporation",
-    "CC:7B:35": "ZTE Corporation",
-    "70:7B:E8": "Huawei Technologies",
-    "C8:D1:5E": "Huawei Technologies",
-    "00:E0:FC": "Huawei Technologies",
-    "48:46:FB": "Huawei Technologies",
-    "88:28:B3": "Huawei Technologies",
-    "EC:08:6B": "TP-Link Technologies",
-    "50:C7:BF": "TP-Link Technologies",
-    "B0:BE:76": "TP-Link Technologies",
-    "C0:25:E9": "TP-Link Technologies",
-    "14:CC:20": "TP-Link Technologies",
-    "04:D9:F5": "ASUS",
-    "2C:FD:A1": "ASUS",
-    "00:E0:4C": "Realtek Semiconductor",
-    "54:E1:AD": "Lenovo / LCFC",
-    "3C:97:0E": "Lenovo / Wistron",
-    "F8:75:A4": "Dell Inc.",
-    "00:14:22": "Dell Inc.",
-    "3C:D9:2B": "Hewlett Packard",
-    "A0:D3:C1": "Hewlett Packard",
-    "00:1B:21": "Intel Corporate",
-    "3C:9C:0F": "Intel Corporate",
-    "8C:8D:28": "Intel Corporate",
-    "A4:34:D9": "Intel Corporate",
-    "DC:FB:48": "Intel Corporate",
-    "78:8A:20": "Ubiquiti Inc.",
-    "F0:9F:C2": "Ubiquiti Inc.",
-    "4C:5E:0C": "MikroTik",
-    "CC:2D:E0": "MikroTik",
+    "00:0C:29": "VMware", "00:50:56": "VMware", "08:00:27": "Oracle VirtualBox",
+    "00:15:5D": "Microsoft Hyper-V", "B8:27:EB": "Raspberry Pi Foundation",
+    "DC:A6:32": "Raspberry Pi Foundation", "E4:5F:01": "Raspberry Pi Foundation",
+    "24:0A:C4": "Espressif (ESP32/IoT)", "30:AE:A4": "Espressif (ESP32/IoT)",
+    "A4:83:E7": "Apple, Inc.", "F0:18:98": "Apple, Inc.", "BC:D0:74": "Apple, Inc.",
+    "3C:22:FB": "Apple, Inc.", "AC:DE:48": "Apple, Inc.", "28:CF:E9": "Apple, Inc.",
+    "D0:81:7A": "Apple, Inc.", "00:1A:11": "Google, Inc.", "3C:5A:B4": "Google, Inc.",
+    "F4:F5:D8": "Google, Inc.", "28:39:5E": "Samsung Electronics", "50:01:BB": "Samsung Electronics",
+    "8C:F5:A3": "Samsung Electronics", "BC:14:85": "Samsung Electronics",
+    "64:CC:2E": "Xiaomi Communications", "28:6C:07": "Xiaomi Communications",
+    "F8:A4:5F": "Xiaomi Communications", "E8:98:47": "Xiaomi Communications",
+    "7C:1D:D9": "Xiaomi Communications", "D4:76:EA": "ZTE Corporation",
+    "CC:7B:35": "ZTE Corporation", "00:E0:FC": "Huawei Technologies",
+    "48:46:FB": "Huawei Technologies", "88:28:B3": "Huawei Technologies",
+    "70:7B:E8": "Huawei Technologies", "C8:D1:5E": "Huawei Technologies",
+    "EC:08:6B": "TP-Link Technologies", "50:C7:BF": "TP-Link Technologies",
+    "B0:BE:76": "TP-Link Technologies", "C0:25:E9": "TP-Link Technologies",
+    "14:CC:20": "TP-Link Technologies", "04:D9:F5": "ASUS", "2C:FD:A1": "ASUS",
+    "00:E0:4C": "Realtek Semiconductor", "54:E1:AD": "Lenovo / LCFC",
+    "3C:97:0E": "Lenovo / Wistron", "F8:75:A4": "Dell Inc.", "00:14:22": "Dell Inc.",
+    "3C:D9:2B": "Hewlett Packard", "A0:D3:C1": "Hewlett Packard",
+    "00:1B:21": "Intel Corporate", "3C:9C:0F": "Intel Corporate",
+    "8C:8D:28": "Intel Corporate", "A4:34:D9": "Intel Corporate",
+    "DC:FB:48": "Intel Corporate", "78:8A:20": "Ubiquiti Inc.",
+    "F0:9F:C2": "Ubiquiti Inc.", "4C:5E:0C": "MikroTik", "CC:2D:E0": "MikroTik",
 }
 
 HOSTNAME_RE = re.compile(r"^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$")
@@ -216,7 +88,6 @@ class OpenPortObservation:
 
 
 def lookup_mac_vendor(mac: str, allow_online: bool = True) -> str:
-    """Resolve a MAC address to a vendor or detect Wi-Fi MAC randomization (iOS/Android/Windows 11)."""
     clean = mac.strip().upper().replace("-", ":")
     parts = clean.split(":")
     if len(parts) != 6:
@@ -227,7 +98,6 @@ def lookup_mac_vendor(mac: str, allow_online: bool = True) -> str:
 
     try:
         first_byte = int(parts[0], 16)
-        # IEEE 802 locally administered unicast bit (0x02) -> Randomized Private Wi-Fi Address
         if (first_byte & 0x02) and not (first_byte & 0x01):
             return "Randomized Private MAC (iOS / Android / Modern Wi-Fi Client)"
     except ValueError:
@@ -236,9 +106,10 @@ def lookup_mac_vendor(mac: str, allow_online: bool = True) -> str:
     if allow_online:
         try:
             url = f"https://api.macvendors.com/{urllib.parse.quote(prefix)}"
-            req = urllib.request.Request(url, headers={"User-Agent": "AegisScan/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "AegisScan/1.1"})
             with urllib.request.urlopen(req, timeout=0.9) as resp:
-                vendor_name = resp.read(128).decode("utf-8", errors="ignore").strip()
+                raw_bytes: bytes = resp.read(128)
+                vendor_name: str = raw_bytes.decode("utf-8", errors="ignore").strip()
                 if vendor_name and "errors" not in vendor_name.lower():
                     OUI_VENDORS[prefix] = vendor_name
                     return vendor_name
@@ -255,7 +126,6 @@ def infer_os_from_signals(
     hostname: str = "",
     vendor: str = "",
 ) -> str:
-    """Estimate target OS/device class from open ports, banners, hostname/vendor, and ICMP IPv4 TTL."""
     joined = " ".join(banners).lower()
     h_low = f"{hostname} {vendor}".lower()
     if "ubuntu" in joined:
@@ -286,18 +156,16 @@ def infer_os_from_signals(
 
 
 def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
-    """Gather ICMP reachability, RTT, TTL, LAN ARP MAC/Vendor, and Reverse DNS / NetBIOS hostname."""
     sys_name = platform.system().lower()
     is_win = sys_name == "windows"
 
     icmp_alive = False
-    rtt_ms: str = ""
+    rtt_ms = ""
     ttl: int | None = None
     mac = ""
     vendor = ""
     hostname = ""
 
-    # Check if `host` is one of the local machine's own IP addresses
     is_self = host.lower() in ("127.0.0.1", "::1", "localhost")
     if not is_self:
         try:
@@ -308,7 +176,6 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
         except OSError:
             pass
 
-    # 1. ICMP Echo check (also populates OS ARP table for LAN neighbors)
     ping_cmd = (
         ["ping", "-n", "1", "-w", str(int(timeout * 1000)), host]
         if is_win
@@ -329,7 +196,6 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
     except (OSError, subprocess.SubprocessError):
         pass
 
-    # 2. ARP Layer-2 MAC lookup for local subnet targets
     if not is_self:
         arp_cmd = ["arp", "-a", host] if is_win else ["ip", "neigh", "show", host]
         try:
@@ -344,7 +210,6 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
         except (OSError, subprocess.SubprocessError):
             pass
 
-    # 3. Reverse DNS lookup
     if not hostname:
         try:
             resolved, _, _ = socket.gethostbyaddr(host)
@@ -353,7 +218,6 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
         except OSError:
             pass
 
-    # 4. Windows NetBIOS workstation name fallback for LAN hosts
     if not hostname and is_win and (icmp_alive or mac):
         try:
             nb = subprocess.run(["nbtstat", "-A", host], capture_output=True, text=True, timeout=1.5, check=False)
@@ -379,7 +243,6 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
 
 
 def is_network_target(raw: str) -> bool:
-    """Return True if `raw` is an IP address, CIDR network, `localhost`, or FQDN."""
     candidate = raw.strip()
     if not candidate:
         return False
@@ -399,11 +262,9 @@ def is_network_target(raw: str) -> bool:
 
 
 def parse_network_targets(target_spec: str) -> list[str]:
-    """Expand an IP, hostname, or CIDR block (up to /24 = 256 hosts) into target strings."""
     spec = target_spec.strip()
     if not spec:
         raise ValueError("Empty network target.")
-
     if "/" in spec:
         net = ipaddress.ip_network(spec, strict=False)
         if net.num_addresses > MAX_HOSTS_PER_SCAN:
@@ -412,15 +273,12 @@ def parse_network_targets(target_spec: str) -> list[str]:
             )
         hosts = [str(ip) for ip in net.hosts()]
         return hosts or [str(net.network_address)]
-
     return [spec]
 
 
 def parse_ports(ports_spec: str | None) -> list[int]:
-    """Parse comma-separated ports and ranges (e.g. '21,22,80,8000-8010' or '1-1024')."""
     if not ports_spec:
         return list(DEFAULT_SCAN_PORTS)
-
     ports: set[int] = set()
     for part in ports_spec.split(","):
         token = part.strip()
@@ -437,7 +295,6 @@ def parse_ports(ports_spec: str | None) -> list[int]:
             if p < 1 or p > 65535:
                 raise ValueError(f"Port out of range (1-65535): {p}")
             ports.add(p)
-
     if not ports:
         raise ValueError("No valid ports specified.")
     if len(ports) > MAX_PORTS_PER_HOST:
@@ -445,429 +302,305 @@ def parse_ports(ports_spec: str | None) -> list[int]:
     return sorted(ports)
 
 
-def _ver_tuple(ver: str) -> tuple[int, ...]:
-    nums = re.findall(r"\d+", ver)
-    return tuple(int(n) for n in nums[:4])
+HTTP_SERVER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("Apache httpd", re.compile(r"Apache(?:/([0-9]+\.[0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("nginx", re.compile(r"\bnginx(?:/([0-9]+\.[0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("OpenResty", re.compile(r"openresty(?:/([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?))?", re.IGNORECASE)),
+    ("lighttpd", re.compile(r"lighttpd(?:/([0-9]+\.[0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("Microsoft-IIS", re.compile(r"Microsoft-IIS(?:/([0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("Microsoft-HTTPAPI", re.compile(r"Microsoft-HTTPAPI(?:/([0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("Jetty", re.compile(r"Jetty\(([0-9]+\.[0-9]+\.[0-9]+)", re.IGNORECASE)),
+    ("Apache Tomcat", re.compile(r"Apache-Coyote(?:/([0-9]+\.[0-9]+))?|Tomcat(?:/([0-9]+\.[0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("Werkzeug", re.compile(r"Werkzeug(?:/([0-9]+\.[0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("gunicorn", re.compile(r"gunicorn(?:/([0-9]+\.[0-9]+\.[0-9]+))?", re.IGNORECASE)),
+    ("uvicorn", re.compile(r"\buvicorn\b", re.IGNORECASE)),
+    ("Squid", re.compile(r"squid(?:/([0-9]+\.[0-9]+(?:\.[0-9]+)?))?", re.IGNORECASE)),
+    ("Caddy", re.compile(r"\bCaddy\b", re.IGNORECASE)),
+    ("Python SimpleHTTP", re.compile(r"SimpleHTTP/([0-9]+\.[0-9]+)", re.IGNORECASE)),
+)
 
 
-def parse_service_banner(port: int, banner: str) -> tuple[str, str, str]:
-    """Extract (service_name, product_name, version) from a captured protocol banner or HTTP response."""
+def parse_service_banner(port: int, banner: str, is_tls: bool = False) -> tuple[str, str, str]:
+    """Protocol-agnostic banner & HTTP response parser working on ANY port number."""
     default_svc = WELL_KNOWN_SERVICES.get(port, f"tcp/{port}")
     text = banner.strip()
     if not text:
-        return default_svc, "", ""
+        return ("https" if is_tls else default_svc), "", ""
 
+    # SSH: OpenSSH / Dropbear
     m = re.search(r"SSH-\d+\.\d+-OpenSSH[_-]([0-9]+\.[0-9]+(?:p\d+)?)", text, re.IGNORECASE)
     if m:
         return "ssh", "OpenSSH", m.group(1)
-
+    m = re.search(r"SSH-\d+\.\d+-dropbear[_-]([0-9]+\.[0-9]+)", text, re.IGNORECASE)
+    if m:
+        return "ssh", "Dropbear", m.group(1)
     m = re.search(r"SSH-\d+\.\d+-([^\s\r\n]+)", text, re.IGNORECASE)
     if m:
         return "ssh", m.group(1), ""
 
+    # FTP: vsFTPd / ProFTPD / Pure-FTPd
     m = re.search(r"\bvsFTPd\s+([0-9]+\.[0-9]+\.[0-9]+)", text, re.IGNORECASE)
     if m:
         return "ftp", "vsFTPd", m.group(1)
-
     m = re.search(r"\bProFTPD\s+([0-9]+\.[0-9]+\.[0-9]+[a-z]?)", text, re.IGNORECASE)
     if m:
         return "ftp", "ProFTPD", m.group(1)
-
-    m = re.search(r"(?im)^Server:\s*([^\r\n]+)", text)
+    m = re.search(r"\bPure-FTPd\b", text, re.IGNORECASE)
     if m:
-        srv = m.group(1).strip()
-        am = re.search(r"Apache(?:/([0-9]+\.[0-9]+\.[0-9]+))?", srv, re.IGNORECASE)
-        if am:
-            return default_svc, "Apache httpd", am.group(1) or ""
-        nm = re.search(r"nginx(?:/([0-9]+\.[0-9]+\.[0-9]+))?", srv, re.IGNORECASE)
-        if nm:
-            return default_svc, "nginx", nm.group(1) or ""
-        im = re.search(r"Microsoft-IIS(?:/([0-9]+\.[0-9]+))?", srv, re.IGNORECASE)
-        if im:
-            return default_svc, "Microsoft-IIS", im.group(1) or ""
-        hm = re.search(r"Microsoft-HTTPAPI(?:/([0-9]+\.[0-9]+))?", srv, re.IGNORECASE)
-        if hm:
-            return default_svc, "Microsoft-HTTPAPI", hm.group(1) or ""
-        return default_svc, srv.split()[0], ""
+        return "ftp", "Pure-FTPd", ""
 
+    # HTTP / HTTPS on ANY port (including non-standard ports like 8899!)
+    is_http = text.upper().startswith("HTTP/") or bool(re.search(r"(?im)^(Server|Content-Type|X-Powered-By):", text))
+    if is_http:
+        http_svc = "https" if (is_tls or port in IMPLICIT_TLS_PORTS) else (default_svc if "http" in default_svc else "http")
+        m_srv = re.search(r"(?im)^Server:\s*([^\r\n]+)", text)
+        if m_srv:
+            srv = m_srv.group(1).strip()
+            for prod_name, rx in HTTP_SERVER_PATTERNS:
+                pm = rx.search(srv)
+                if pm:
+                    ver = next((g for g in pm.groups() if g), "")
+                    return http_svc, prod_name, ver
+            token = srv.split()[0]
+            if "/" in token:
+                p_name, p_ver = token.split("/", 1)
+                return http_svc, p_name, p_ver
+            return http_svc, token, ""
+
+        m_xpb = re.search(r"(?im)^X-Powered-By:\s*PHP/([0-9]+\.[0-9]+\.[0-9]+)", text)
+        if m_xpb:
+            return http_svc, "PHP", m_xpb.group(1)
+        return http_svc, "HTTP Server", ""
+
+    # SMTP / IMAP / POP3
     m = re.search(r"\bExim\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?)", text, re.IGNORECASE)
     if m:
         return "smtp", "Exim", m.group(1)
-    if "postfix" in text.lower():
+    m = re.search(r"\bPostfix\b", text, re.IGNORECASE)
+    if m:
         return "smtp", "Postfix", ""
+    m = re.search(r"\bDovecot\b", text, re.IGNORECASE)
+    if m:
+        return "imap", "Dovecot", ""
 
+    # MySQL / MariaDB
     m = re.search(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-MariaDB)?", text)
     if m and (port == 3306 or "mysql" in text.lower() or "mariadb" in text.lower()):
         prod = "MariaDB" if "mariadb" in text.lower() else "MySQL"
         return "mysql", prod, m.group(1)
 
-    if text.startswith(("-NOAUTH", "-DENIED", "+PONG", "$")) or "redis_version:" in text:
+    # Redis / Memcached
+    if text.startswith(("-NOAUTH", "-DENIED", "-ERR", "+PONG", "$")) or "redis_version:" in text:
         rm = re.search(r"redis_version:([0-9]+\.[0-9]+\.[0-9]+)", text)
         return "redis", "Redis", rm.group(1) if rm else ""
+    if "STAT version " in text:
+        mm = re.search(r"STAT version ([0-9]+\.[0-9]+\.[0-9]+)", text)
+        return "memcached", "Memcached", mm.group(1) if mm else ""
 
     return default_svc, "", ""
 
 
-SERVICE_CVE_SIGNATURES: tuple[tuple[str, tuple[int, ...], tuple[int, ...], str, float, Severity, str, str], ...] = (
-    (
-        "vsFTPd",
-        (2, 3, 4),
-        (2, 3, 4),
-        "CVE-2011-2523",
-        9.8,
-        Severity.CRITICAL,
-        "vsFTPd 2.3.4 malicious backdoor version detected",
-        (
-            "1. Immediately stop the service: `sudo systemctl disable --now vsftpd`\n"
-            "2. Block TCP port 21 at firewall: `sudo ufw deny 21/tcp` (Linux) or `New-NetFirewallRule -DisplayName 'Block FTP' -Direction Inbound -LocalPort 21 -Protocol TCP -Action Block` (Windows)\n"
-            "3. Reinstall from verified OS repositories (`vsftpd >= 3.0.3`) or replace FTP entirely with OpenSSH SFTP."
-        ),
-    ),
-    (
-        "Apache httpd",
-        (2, 4, 49),
-        (2, 4, 50),
-        "CVE-2021-41773",
-        9.8,
-        Severity.CRITICAL,
-        "Apache HTTP Server 2.4.49/2.4.50 Path Traversal & RCE",
-        (
-            "1. Upgrade Apache HTTP Server immediately to `>= 2.4.58` via OS package manager (`sudo apt update && sudo apt install --only-upgrade apache2`).\n"
-            "2. Verify `<Directory /> Require all denied </Directory>` is active in `apache2.conf` / `httpd.conf`.\n"
-            "3. Hide server version tokens: add `ServerTokens Prod` and `ServerSignature Off`, then reload Apache."
-        ),
-    ),
-    (
-        "Apache httpd",
-        (2, 0, 0),
-        (2, 4, 48),
-        "CVE-2021-40438",
-        9.0,
-        Severity.HIGH,
-        "Outdated Apache HTTP Server (< 2.4.51) vulnerable to multiple CVEs (incl. mod_proxy SSRF)",
-        (
-            "1. Upgrade Apache HTTP Server to the latest patched 2.4.x release (`>= 2.4.58`).\n"
-            "2. Disable unused Apache modules (`a2dismod status autoindex proxy`) and set `ServerTokens Prod`."
-        ),
-    ),
-    (
-        "ProFTPD",
-        (1, 3, 0),
-        (1, 3, 5),
-        "CVE-2015-3306",
-        9.8,
-        Severity.CRITICAL,
-        "ProFTPD <= 1.3.5 unauthenticated mod_copy file read/write vulnerability",
-        (
-            "1. Upgrade ProFTPD to `>= 1.3.8` or disable `mod_copy` in `/etc/proftpd/proftpd.conf`.\n"
-            "2. Close plaintext FTP port 21 (`sudo ufw deny 21/tcp`) and migrate file transfers to SFTP."
-        ),
-    ),
-    (
-        "OpenSSH",
-        (1, 0),
-        (7, 7),
-        "CVE-2018-15473",
-        7.5,
-        Severity.HIGH,
-        "Legacy OpenSSH (< 7.8) exposed with multiple known vulnerabilities",
-        (
-            "1. Upgrade `openssh-server` to a supported release (`>= 9.8p1`) via your OS package manager.\n"
-            "2. Harden `/etc/ssh/sshd_config`: set `PermitRootLogin no`, `PasswordAuthentication no`, `MaxAuthTries 3`.\n"
-            "3. Restrict TCP port 22 to trusted management/VPN IPs: `sudo ufw allow from <ADMIN_IP> to any port 22 proto tcp`."
-        ),
-    ),
-    (
-        "OpenSSH",
-        (8, 5),
-        (9, 7),
-        "CVE-2024-6387",
-        8.1,
-        Severity.HIGH,
-        "OpenSSH (8.5p1 - 9.7p1) potentially affected by RegreSSHion signal handler race condition",
-        (
-            "1. Apply vendor security patches or upgrade OpenSSH to `>= 9.8p1` (verify distro backport level via `dpkg -l openssh-server`).\n"
-            "2. Temporary mitigation if unpatched: set `LoginGraceTime 0` in `/etc/ssh/sshd_config` and restart `sshd`.\n"
-            "3. Restrict SSH port 22 access via firewall/VPN allowlists."
-        ),
-    ),
-    (
-        "nginx",
-        (0, 6, 18),
-        (1, 20, 0),
-        "CVE-2021-23017",
-        7.7,
-        Severity.HIGH,
-        "Outdated nginx (< 1.20.1) vulnerable to DNS resolver off-by-one heap write",
-        (
-            "1. Upgrade nginx to current stable (`>= 1.24.0` / `1.26.x`).\n"
-            "2. Suppress version disclosure by adding `server_tokens off;` inside the `http {}` block of `/etc/nginx/nginx.conf`."
-        ),
-    ),
-    (
-        "Exim",
-        (4, 0, 0),
-        (4, 94, 1),
-        "CVE-2020-28018",
-        9.8,
-        Severity.CRITICAL,
-        "Outdated Exim MTA (< 4.94.2) vulnerable to '21Nails' remote code execution",
-        (
-            "1. Upgrade Exim immediately to `>= 4.97`.\n"
-            "2. If external mail reception is unnecessary, bind Exim to `127.0.0.1` (`local_interfaces = 127.0.0.1`) and close port 25 (`sudo ufw deny 25/tcp`)."
-        ),
-    ),
+# 36 curated network service CVE signatures using `[introduced, fixed_exclusive)` ranges:
+# (product, introduced_or_None, fixed_exclusive, cve, cvss, severity, title, remediation)
+SERVICE_CVE_SIGNATURES: tuple[tuple[str, str | None, str, str, float, Severity, str, str], ...] = (
+    # FTP Servers
+    ("vsFTPd", "2.3.4", "2.3.5", "CVE-2011-2523", 9.8, Severity.CRITICAL, "vsFTPd 2.3.4 malicious backdoor version", "Stop `vsftpd` immediately (`sudo systemctl disable --now vsftpd`), block TCP/21 (`sudo ufw deny 21/tcp`), and migrate to OpenSSH SFTP."),
+    ("ProFTPD", "1.3.0", "1.3.5a", "CVE-2015-3306", 9.8, Severity.CRITICAL, "ProFTPD mod_copy unauthenticated file read/write", "Upgrade ProFTPD to `>= 1.3.8`, disable `mod_copy`, or replace plaintext FTP with SFTP."),
+    ("ProFTPD", "1.3.5", "1.3.6c", "CVE-2019-12815", 9.8, Severity.CRITICAL, "ProFTPD mod_copy arbitrary file copy without permissions", "Upgrade ProFTPD to `>= 1.3.8` and close external TCP/21."),
+    ("ProFTPD", "1.3.6", "1.3.8a", "CVE-2023-48795", 5.9, Severity.MEDIUM, "ProFTPD Terrapin prefix truncation weakness in mod_sftp", "Upgrade ProFTPD to `>= 1.3.8b`."),
+    # SSH Servers
+    ("OpenSSH", "1.0", "7.4", "CVE-2016-10009", 7.5, Severity.HIGH, "Legacy OpenSSH (< 7.4) agent forwarding RCE & multiple flaws", "Upgrade `openssh-server` to `>= 9.8p1`, disable `PasswordAuthentication`, and restrict TCP/22."),
+    ("OpenSSH", "7.4", "7.8", "CVE-2018-15473", 5.3, Severity.MEDIUM, "OpenSSH (< 7.8) username enumeration vulnerability", "Upgrade `openssh-server` to a supported release (`>= 9.8p1`) and restrict SSH via firewall/VPN."),
+    ("OpenSSH", "7.8", "8.4", "CVE-2020-15778", 7.8, Severity.HIGH, "OpenSSH (< 8.4) command injection in scp client/daemon handling", "Upgrade OpenSSH to `>= 9.8p1` and prefer SFTP subsystem over legacy `scp`."),
+    ("OpenSSH", "8.5", "9.8", "CVE-2024-6387", 8.1, Severity.HIGH, "OpenSSH RegreSSHion unauthenticated signal handler race condition", "Upgrade OpenSSH to `>= 9.8p1` (or verify distro security backport); set `LoginGraceTime 0` in `sshd_config` if unpatched."),
+    ("OpenSSH", "1.0", "9.6", "CVE-2023-48795", 5.9, Severity.MEDIUM, "OpenSSH (< 9.6) affected by Terrapin SSH prefix truncation", "Upgrade OpenSSH to `>= 9.6p1` / `9.8p1` or disable `chacha20-poly1305@openssh.com` and `-etm` MACs."),
+    ("OpenSSH", "6.8", "9.9p2", "CVE-2025-26466", 5.9, Severity.MEDIUM, "OpenSSH (< 9.9p2) pre-authentication memory/CPU DoS", "Apply vendor OpenSSH `9.9p2+` updates and enforce `PerSourcePenalties` / `ufw limit 22/tcp`."),
+    ("Dropbear", "2012.55", "2020.79", "CVE-2018-15599", 5.3, Severity.MEDIUM, "Outdated Dropbear SSH (< 2020.79) username enumeration & flaws", "Upgrade Dropbear SSH to `>= 2024.84`."),
+    ("Dropbear", "2020.79", "2024.84", "CVE-2023-48795", 5.9, Severity.MEDIUM, "Dropbear SSH (< 2024.84) Terrapin protocol truncation", "Upgrade Dropbear SSH to `>= 2024.84`."),
+    # Apache HTTP Server
+    ("Apache httpd", "2.4.49", "2.4.51", "CVE-2021-41773", 9.8, Severity.CRITICAL, "Apache HTTP Server 2.4.49/2.4.50 Path Traversal & RCE", "Upgrade Apache immediately to `>= 2.4.62`, enforce `<Directory /> Require all denied </Directory>`, and set `ServerTokens Prod`."),
+    ("Apache httpd", "2.4.0", "2.4.49", "CVE-2021-40438", 9.0, Severity.CRITICAL, "Outdated Apache HTTP Server (< 2.4.49) mod_proxy SSRF", "Upgrade Apache HTTP Server to `>= 2.4.62` and disable unneeded proxy modules."),
+    ("Apache httpd", "2.4.0", "2.4.52", "CVE-2021-44790", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.52) mod_lua buffer overflow", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
+    ("Apache httpd", "2.4.0", "2.4.54", "CVE-2022-31813", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.54) X-Forwarded-* IP spoofing & request smuggling", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
+    ("Apache httpd", "2.4.0", "2.4.56", "CVE-2023-25690", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.56) HTTP Request Splitting in mod_proxy", "Upgrade Apache HTTP Server to `>= 2.4.62` and audit RewriteRule proxy flags."),
+    ("Apache httpd", "2.4.55", "2.4.58", "CVE-2023-43622", 7.5, Severity.HIGH, "Apache HTTP Server (< 2.4.58) HTTP/2 Rapid Reset DoS", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
+    ("Apache httpd", "2.4.0", "2.4.60", "CVE-2024-38474", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.60) substitution encoding bypass & SSRF", "Upgrade Apache HTTP Server to `>= 2.4.62` and set `ServerTokens Prod`."),
+    ("Apache httpd", "2.4.0", "2.4.62", "CVE-2024-40725", 5.3, Severity.MEDIUM, "Apache HTTP Server (< 2.4.62) source code disclosure regression", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
+    # nginx / OpenResty / lighttpd
+    ("nginx", "0.6.18", "1.20.1", "CVE-2021-23017", 7.7, Severity.HIGH, "nginx (< 1.20.1) DNS resolver 1-byte memory overwrite", "Upgrade nginx to `>= 1.26.2` and set `server_tokens off;` in `nginx.conf`."),
+    ("nginx", "1.1.3", "1.23.2", "CVE-2022-41741", 7.8, Severity.HIGH, "nginx (< 1.23.2) ngx_http_mp4_module memory corruption", "Upgrade nginx to `>= 1.26.2` and remove `ngx_http_mp4_module` if unused."),
+    ("nginx", "1.19.7", "1.25.3", "CVE-2023-44487", 7.5, Severity.HIGH, "nginx (< 1.25.3) HTTP/2 Rapid Reset stream cancellation DoS", "Upgrade nginx to `>= 1.26.2` and configure `http2_max_concurrent_streams`."),
+    ("nginx", "1.25.0", "1.26.2", "CVE-2024-7347", 5.7, Severity.MEDIUM, "nginx (< 1.26.2) worker crash in ngx_http_mp4_module", "Upgrade nginx to `>= 1.26.2`."),
+    ("lighttpd", "1.4.0", "1.4.52", "CVE-2018-19052", 7.5, Severity.HIGH, "Outdated lighttpd (< 1.4.52) physical path traversal in mod_alias", "Upgrade lighttpd to `>= 1.4.76`."),
+    ("lighttpd", "1.4.52", "1.4.72", "CVE-2023-44487", 7.5, Severity.HIGH, "Outdated lighttpd (< 1.4.72) HTTP/2 Rapid Reset DoS", "Upgrade lighttpd to `>= 1.4.76`."),
+    # Application Servers & Runtimes
+    ("PHP", "8.1.0", "8.1.29", "CVE-2024-4577", 9.8, Severity.CRITICAL, "PHP (< 8.1.29) CGI argument injection RCE", "Upgrade PHP to `>= 8.1.29` / `8.2.20` / `8.3.8` and avoid exposing PHP-CGI directly."),
+    ("PHP", "8.2.0", "8.2.20", "CVE-2024-4577", 9.8, Severity.CRITICAL, "PHP (< 8.2.20) CGI argument injection RCE", "Upgrade PHP to `>= 8.2.20` / `8.3.8`."),
+    ("Jetty", "9.4.0", "9.4.53", "CVE-2023-44487", 7.5, Severity.HIGH, "Eclipse Jetty (< 9.4.53) HTTP/2 Rapid Reset & request smuggling flaws", "Upgrade Eclipse Jetty to patched 11.x / 12.x releases."),
+    ("Jetty", "10.0.0", "12.0.12", "CVE-2024-6763", 5.3, Severity.MEDIUM, "Eclipse Jetty (< 12.0.12) HttpURI authority validation bypass", "Upgrade Eclipse Jetty to `>= 12.0.12`."),
+    ("Werkzeug", "0.1", "3.0.3", "CVE-2024-34069", 7.5, Severity.HIGH, "Werkzeug (< 3.0.3) debugger cross-origin RCE risk", "Upgrade Werkzeug to `>= 3.0.6` and never expose Werkzeug dev server in production (use gunicorn/uvicorn behind nginx)."),
+    ("Squid", "3.0", "6.4", "CVE-2023-46846", 8.6, Severity.HIGH, "Squid Proxy (< 6.4) HTTP Request Smuggling in chunked decoder", "Upgrade Squid caching proxy to `>= 6.10` and restrict proxy ACLs."),
+    # Mail & Database Servers
+    ("Exim", "4.0.0", "4.94.2", "CVE-2020-28018", 9.8, Severity.CRITICAL, "Exim MTA (< 4.94.2) '21Nails' remote code execution", "Upgrade Exim immediately to `>= 4.98` and bind to `127.0.0.1` if external mail relay is unneeded."),
+    ("Exim", "4.94.2", "4.96.2", "CVE-2023-42115", 9.8, Severity.CRITICAL, "Exim MTA (< 4.96.2) out-of-bounds write in EXTERNAL authentication", "Upgrade Exim immediately to `>= 4.98`."),
+    ("MySQL", "5.5.0", "5.7.44", "CVE-2023-22084", 4.9, Severity.MEDIUM, "End-of-Life MySQL 5.x (< 5.7.44) exposed with unpatched vulnerabilities", "Migrate MySQL to supported `8.0.39+` / `8.4 LTS` and bind `bind-address = 127.0.0.1`."),
+    ("MariaDB", "10.0.0", "10.6.16", "CVE-2023-5157", 7.5, Severity.HIGH, "Outdated MariaDB (< 10.6.16) node crash / DoS vulnerability", "Upgrade MariaDB to `>= 10.6.19` / `10.11 LTS` and restrict TCP/3306 to loopback."),
+    ("Redis", "2.6.0", "6.2.7", "CVE-2022-0543", 10.0, Severity.CRITICAL, "Outdated Redis (< 6.2.7) Lua sandbox escape / memory bugs", "Upgrade Redis to `>= 7.2.6`, set `bind 127.0.0.1`, and block external TCP/6379."),
+    ("Redis", "7.0.0", "7.2.6", "CVE-2024-31449", 7.0, Severity.HIGH, "Redis (< 7.2.6) Lua library stack buffer overflow", "Upgrade Redis to `>= 7.2.6` / `7.4.1` and restrict network access."),
 )
 
 
 PORT_EXPOSURE_RULES: dict[int, tuple[Severity, str, str, str, str]] = {
     21: (
-        Severity.HIGH,
-        "CWE-319",
-        "Plaintext FTP service open on TCP/21",
+        Severity.HIGH, "CWE-319", "Plaintext FTP service open on TCP/21",
         "FTP transmits credentials and data in cleartext over the network, exposing accounts to sniffing and brute-force attacks.",
-        (
-            "1. Stop & disable FTP daemon: `sudo systemctl disable --now vsftpd` (or stop IIS FTP Service on Windows).\n"
-            "2. Close TCP/21 on firewall: `sudo ufw deny 21/tcp` | PowerShell: `New-NetFirewallRule -DisplayName 'Close FTP 21' -Direction Inbound -LocalPort 21 -Protocol TCP -Action Block`.\n"
-            "3. Migrate file transfers to SFTP (SSH port 22) or FTPS with TLS 1.2+."
-        ),
+        "1. Stop & disable FTP daemon: `sudo systemctl disable --now vsftpd`.\n2. Close TCP/21: `sudo ufw deny 21/tcp` | PowerShell: `New-NetFirewallRule -DisplayName 'Close FTP 21' -Direction Inbound -LocalPort 21 -Protocol TCP -Action Block`.\n3. Migrate file transfers to SFTP (SSH port 22).",
     ),
     23: (
-        Severity.CRITICAL,
-        "CWE-319",
-        "Unencrypted Telnet remote administration open on TCP/23",
+        Severity.CRITICAL, "CWE-319", "Unencrypted Telnet remote administration open on TCP/23",
         "Telnet exposes full interactive login credentials and shell sessions in plaintext.",
-        (
-            "1. Disable Telnet immediately: `sudo systemctl disable --now telnet.socket inetd` | PowerShell: `Stop-Service TlntSvr -Force; Set-Service TlntSvr -StartupType Disabled`.\n"
-            "2. Block TCP/23 at host & perimeter firewalls: `sudo ufw deny 23/tcp`.\n"
-            "3. Use OpenSSH (TCP/22) with Ed25519 key-based authentication instead."
-        ),
+        "1. Disable Telnet immediately: `sudo systemctl disable --now telnet.socket inetd`.\n2. Block TCP/23 at host & perimeter firewalls: `sudo ufw deny 23/tcp`.\n3. Use OpenSSH (TCP/22) with Ed25519 keys.",
     ),
     111: (
-        Severity.MEDIUM,
-        "CWE-284",
-        "ONC RPC portmapper (rpcbind) exposed on TCP/111",
+        Severity.MEDIUM, "CWE-284", "ONC RPC portmapper (rpcbind) exposed on TCP/111",
         "rpcbind enumerates active RPC services such as NFS/NIS and can aid network reconnaissance.",
         "1. Disable `rpcbind` if NFSv3 is unused (`sudo systemctl disable --now rpcbind.socket rpcbind`).\n2. Block inbound TCP/UDP 111 (`sudo ufw deny 111`).",
     ),
     135: (
-        Severity.MEDIUM,
-        "CWE-284",
-        "Microsoft RPC Endpoint Mapper exposed on TCP/135",
+        Severity.MEDIUM, "CWE-284", "Microsoft RPC Endpoint Mapper exposed on TCP/135",
         "Exposed MSRPC allows remote enumeration of DCOM/RPC services and expands lateral-movement surface.",
-        (
-            "1. Block inbound TCP/135 from untrusted networks in Windows Defender Firewall: `New-NetFirewallRule -DisplayName 'Block Inbound RPC 135' -Direction Inbound -LocalPort 135 -Protocol TCP -Action Block`.\n"
-            "2. Restrict RPC communication strictly to internal Domain/Management VLANs."
-        ),
+        "1. Block inbound TCP/135 from untrusted networks in Windows Defender Firewall: `New-NetFirewallRule -DisplayName 'Block Inbound RPC 135' -Direction Inbound -LocalPort 135 -Protocol TCP -Action Block`.\n2. Restrict RPC communication strictly to internal Domain/Management VLANs.",
     ),
     139: (
-        Severity.HIGH,
-        "CWE-284",
-        "Legacy NetBIOS Session Service open on TCP/139",
+        Severity.HIGH, "CWE-284", "Legacy NetBIOS Session Service open on TCP/139",
         "NetBIOS over TCP/IP facilitates legacy SMB session enumeration and lateral movement.",
-        (
-            "1. Disable NetBIOS over TCP/IP in Windows Network Adapter IPv4 WINS settings.\n"
-            "2. Block inbound TCP/139: `New-NetFirewallRule -DisplayName 'Block NetBIOS 139' -Direction Inbound -LocalPort 139 -Protocol TCP -Action Block` (or `sudo ufw deny 139/tcp`)."
-        ),
+        "1. Disable NetBIOS over TCP/IP in Windows Network Adapter IPv4 WINS settings.\n2. Block inbound TCP/139: `New-NetFirewallRule -DisplayName 'Block NetBIOS 139' -Direction Inbound -LocalPort 139 -Protocol TCP -Action Block`.",
     ),
     445: (
-        Severity.HIGH,
-        "CWE-284",
-        "SMB File Sharing service exposed on TCP/445",
-        "Network-reachable SMB is a primary vector for lateral movement, credential relay, and worms if unpatched or misconfigured.",
-        (
-            "1. Block inbound TCP/445 on untrusted/public interfaces:\n"
-            "   - Windows: `New-NetFirewallRule -DisplayName 'Block Inbound SMB 445' -Direction Inbound -LocalPort 445 -Protocol TCP -Action Block`\n"
-            "   - Linux: `sudo ufw deny 445/tcp`\n"
-            "2. Ensure legacy SMBv1 is disabled: `Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart`.\n"
-            "3. Enforce SMB signing (`Set-SmbServerConfiguration -RequireSecuritySignature $true -Force`)."
-        ),
+        Severity.HIGH, "CWE-284", "SMB File Sharing service exposed on TCP/445",
+        "Network-reachable SMB is a primary vector for lateral movement, credential relay, and worms if unpatched.",
+        "1. Block inbound TCP/445 on untrusted interfaces (`New-NetFirewallRule -DisplayName 'Block Inbound SMB 445' -Direction Inbound -LocalPort 445 -Protocol TCP -Action Block` / `sudo ufw deny 445/tcp`).\n2. Ensure SMBv1 is disabled (`Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart`).\n3. Enforce SMB signing (`Set-SmbServerConfiguration -RequireSecuritySignature $true -Force`).",
     ),
     554: (
-        Severity.MEDIUM,
-        "CWE-319",
-        "RTSP video/media stream exposed on TCP/554",
+        Severity.MEDIUM, "CWE-319", "RTSP video/media stream exposed on TCP/554",
         "Network cameras and media servers on TCP/554 often ship with default credentials or unencrypted streams.",
-        "1. Require strong RTSP digest credentials, update camera/NVR firmware, and isolate cameras on a non-routed VLAN.\n2. Block TCP/554 from untrusted networks.",
+        "1. Require strong RTSP digest credentials, update camera/NVR firmware, and isolate cameras on a non-routed VLAN.",
     ),
     873: (
-        Severity.HIGH,
-        "CWE-284",
-        "Rsync file synchronization daemon exposed on TCP/873",
+        Severity.HIGH, "CWE-284", "Rsync file synchronization daemon exposed on TCP/873",
         "Misconfigured anonymous rsync modules allow bulk file theft or unauthorized writes.",
-        "1. Run rsync over SSH rather than standalone daemon mode (`sudo systemctl disable --now rsync`).\n2. Restrict TCP/873 via `hosts allow` in `/etc/rsyncd.conf` and `sudo ufw deny 873/tcp`.",
+        "1. Run rsync over SSH rather than daemon mode (`sudo systemctl disable --now rsync`).\n2. Restrict TCP/873 via `sudo ufw deny 873/tcp`.",
     ),
     2049: (
-        Severity.HIGH,
-        "CWE-284",
-        "Network File System (NFS) exposed on TCP/2049",
+        Severity.HIGH, "CWE-284", "Network File System (NFS) exposed on TCP/2049",
         "Exposed NFS shares (`no_root_squash` or wildcard exports) risk unauthorized filesystem mounting.",
-        "1. Audit `/etc/exports` to remove `*` wildcards and enforce `root_squash`.\n2. Restrict TCP/2049 strictly to authorized subnet peers (`sudo ufw deny 2049/tcp`).",
+        "1. Audit `/etc/exports` to remove `*` wildcards and enforce `root_squash`.\n2. Restrict TCP/2049 strictly to authorized peers (`sudo ufw deny 2049/tcp`).",
     ),
     2375: (
-        Severity.CRITICAL,
-        "CWE-306",
-        "Unencrypted Docker Engine API exposed on TCP/2375",
-        "TCP/2375 exposes the Docker daemon without TLS or authentication, granting trivial host-root takeover via privileged containers.",
-        (
-            "1. Edit `/etc/docker/daemon.json` or systemd unit to remove `-H tcp://0.0.0.0:2375` and bind solely to `unix:///var/run/docker.sock`.\n"
-            "2. Restart Docker (`sudo systemctl restart docker`) and block TCP/2375 (`sudo ufw deny 2375/tcp`).\n"
-            "3. If remote Docker access is required, use SSH contexts (`ssh://user@host`) or mutual TLS (`--tlsverify`) on port 2376."
-        ),
+        Severity.CRITICAL, "CWE-306", "Unencrypted Docker Engine API exposed on TCP/2375",
+        "TCP/2375 exposes the Docker daemon without TLS or authentication, granting trivial host-root takeover.",
+        "1. Remove `-H tcp://0.0.0.0:2375` so Docker binds solely to `unix:///var/run/docker.sock`.\n2. Restart Docker and block TCP/2375 (`sudo ufw deny 2375/tcp`).",
     ),
     1433: (
-        Severity.HIGH,
-        "CWE-284",
-        "Microsoft SQL Server exposed on TCP/1433",
+        Severity.HIGH, "CWE-284", "Microsoft SQL Server exposed on TCP/1433",
         "Direct network access to MSSQL risks `sa` credential brute-forcing and xp_cmdshell post-exploitation.",
-        (
-            "1. Restrict TCP/1433 to application server IPs only via Windows Firewall (`New-NetFirewallRule`) or network ACLs.\n"
-            "2. Disable SQL Browser if unused, enforce encrypted connections (TLS), and disable `xp_cmdshell`."
-        ),
+        "1. Restrict TCP/1433 to application server IPs via Windows Firewall, enforce TLS, and disable `xp_cmdshell`.",
     ),
     3306: (
-        Severity.HIGH,
-        "CWE-284",
-        "MySQL / MariaDB database exposed on TCP/3306",
-        "Database port reachable over the network increases risk of credential brute-forcing and pre-auth protocol vulnerabilities.",
-        (
-            "1. Bind MySQL to loopback in `/etc/mysql/mysql.conf.d/mysqld.cnf`: set `bind-address = 127.0.0.1` and run `sudo systemctl restart mysql`.\n"
-            "2. Close external firewall access: `sudo ufw deny 3306/tcp` (or allow only specific app-tier IPs).\n"
-            "3. Remove remote `'root'@'%'` accounts and require TLS (`require_secure_transport = ON`)."
-        ),
+        Severity.HIGH, "CWE-284", "MySQL / MariaDB database exposed on TCP/3306",
+        "Database port reachable over the network increases risk of credential brute-forcing and pre-auth flaws.",
+        "1. Set `bind-address = 127.0.0.1` in `mysqld.cnf` and restart MySQL.\n2. Block external TCP/3306 (`sudo ufw deny 3306/tcp`) and require TLS.",
     ),
     3389: (
-        Severity.HIGH,
-        "CWE-284",
-        "Remote Desktop Protocol (RDP) exposed on TCP/3389",
+        Severity.HIGH, "CWE-284", "Remote Desktop Protocol (RDP) exposed on TCP/3389",
         "Direct RDP exposure is a leading entry point for ransomware password spraying and RDP protocol exploits.",
-        (
-            "1. Place RDP behind a VPN (WireGuard/OpenVPN) or RD Gateway and block public TCP/3389 at the firewall.\n"
-            "2. Enforce Network Level Authentication (NLA) in System Properties -> Remote.\n"
-            "3. Enable Account Lockout thresholds (`net accounts /lockoutthreshold:5`) and restrict allowed source IPs in Windows Firewall."
-        ),
+        "1. Place RDP behind a VPN (WireGuard/OpenVPN) and block public TCP/3389.\n2. Enforce Network Level Authentication (NLA) and account lockout thresholds.",
     ),
     5432: (
-        Severity.HIGH,
-        "CWE-284",
-        "PostgreSQL database exposed on TCP/5432",
+        Severity.HIGH, "CWE-284", "PostgreSQL database exposed on TCP/5432",
         "PostgreSQL is reachable over the network rather than restricted to local/private application tiers.",
-        (
-            "1. Set `listen_addresses = 'localhost'` in `postgresql.conf` if remote clients are not required.\n"
-            "2. Enforce `scram-sha-256` and `hostssl` rules in `pg_hba.conf`, and restrict TCP/5432 with `sudo ufw deny 5432/tcp`."
-        ),
+        "1. Set `listen_addresses = 'localhost'` in `postgresql.conf` and enforce `hostssl` + `scram-sha-256` in `pg_hba.conf`.",
     ),
     5555: (
-        Severity.CRITICAL,
-        "CWE-306",
-        "Android Debug Bridge (ADB) over Wi-Fi/TCP exposed on TCP/5555",
-        "Network-exposed ADB allows unauthenticated or weakly prompted remote shell execution and full device control.",
-        (
-            "1. On the Android device, open Developer Options and turn OFF 'Wireless debugging' / 'ADB over network' immediately.\n"
-            "2. Or connect via USB and run `adb usb` to disable TCP/5555 listening mode."
-        ),
+        Severity.CRITICAL, "CWE-306", "Android Debug Bridge (ADB) over Wi-Fi/TCP exposed on TCP/5555",
+        "Network-exposed ADB allows remote shell execution and full device control.",
+        "1. Turn OFF 'Wireless debugging' / 'ADB over network' in Developer Options or run `adb usb`.",
     ),
     5900: (
-        Severity.HIGH,
-        "CWE-284",
-        "VNC Remote Framebuffer exposed on TCP/5900",
+        Severity.HIGH, "CWE-284", "VNC Remote Framebuffer exposed on TCP/5900",
         "VNC frequently uses weak 8-character passwords or lacks transport encryption.",
-        (
-            "1. Bind VNC server strictly to localhost (`-localhost yes`) and tunnel access over SSH (`ssh -L 5900:127.0.0.1:5900 user@host`).\n"
-            "2. Block direct inbound TCP/5900 on the firewall (`sudo ufw deny 5900/tcp`)."
-        ),
+        "1. Bind VNC strictly to localhost (`-localhost yes`), tunnel over SSH, and block TCP/5900.",
     ),
     5985: (
-        Severity.HIGH,
-        "CWE-284",
-        "Windows Remote Management (WinRM HTTP) exposed on TCP/5985",
+        Severity.HIGH, "CWE-284", "Windows Remote Management (WinRM HTTP) exposed on TCP/5985",
         "WinRM allows remote PowerShell administration and lateral movement if credentials are compromised.",
-        (
-            "1. Disable WinRM if unneeded (`Disable-PSRemoting -Force` / `Stop-Service WinRM`).\n"
-            "2. Otherwise enforce WinRM over HTTPS (5986) and restrict TCP/5985 to management jump-hosts in Windows Firewall."
-        ),
+        "1. Disable WinRM if unneeded (`Disable-PSRemoting -Force`) or restrict TCP/5985 to jump-hosts.",
     ),
     6379: (
-        Severity.CRITICAL,
-        "CWE-284",
-        "Redis datastore exposed on TCP/6379",
-        "Network-exposed Redis instances risk unauthenticated data theft, SSH key injection, or RCE via module loading.",
-        (
-            "1. In `/etc/redis/redis.conf`, set `bind 127.0.0.1 -::1` and `protected-mode yes`, then run `sudo systemctl restart redis`.\n"
-            "2. Configure strong ACL authentication (`requirepass` / `ACL SETUSER`) and block external TCP/6379 (`sudo ufw deny 6379/tcp`)."
-        ),
+        Severity.CRITICAL, "CWE-284", "Redis datastore exposed on TCP/6379",
+        "Network-exposed Redis instances risk unauthenticated data theft, SSH key injection, or RCE.",
+        "1. Set `bind 127.0.0.1 -::1` and `protected-mode yes` in `redis.conf`.\n2. Require strong ACL passwords and run `sudo ufw deny 6379/tcp`.",
     ),
     7547: (
-        Severity.HIGH,
-        "CWE-284",
-        "TR-069 Router Remote Management (CWMP) open on TCP/7547",
-        "ISP TR-069 endpoints on consumer routers have historically suffered mass RCE vulnerabilities (e.g. Mirai variants).",
-        "1. Log into router admin settings and disable WAN/LAN CWMP / TR-069 remote management if not required by your ISP.\n2. Update router firmware to the latest release.",
+        Severity.HIGH, "CWE-284", "TR-069 Router Remote Management (CWMP) open on TCP/7547",
+        "ISP TR-069 endpoints on consumer routers have historically suffered mass RCE vulnerabilities.",
+        "1. Disable WAN/LAN CWMP / TR-069 remote management in router admin settings and update router firmware.",
     ),
     9100: (
-        Severity.MEDIUM,
-        "CWE-284",
-        "RAW JetDirect Printer port open on TCP/9100",
-        "Unauthenticated TCP/9100 allows arbitrary print jobs, PJL filesystem access, or display manipulation on network printers.",
-        "1. Disable unused RAW/9100 printing in printer settings in favor of authenticated IPPS.\n2. Isolate printers on a dedicated VLAN.",
+        Severity.MEDIUM, "CWE-284", "RAW JetDirect Printer port open on TCP/9100",
+        "Unauthenticated TCP/9100 allows arbitrary print jobs or PJL filesystem access on network printers.",
+        "1. Disable unused RAW/9100 printing in favor of authenticated IPPS and isolate printers on a dedicated VLAN.",
     ),
     9200: (
-        Severity.HIGH,
-        "CWE-284",
-        "Elasticsearch HTTP API exposed on TCP/9200",
-        "Exposed Elasticsearch clusters without X-Pack security allow unauthenticated index dumping and modification.",
-        (
-            "1. Set `network.host: 127.0.0.1` in `/etc/elasticsearch/elasticsearch.yml` and enable `xpack.security.enabled: true`.\n"
-            "2. Block inbound TCP/9200-9300 on perimeter firewalls (`sudo ufw deny 9200/tcp`)."
-        ),
+        Severity.HIGH, "CWE-284", "Elasticsearch HTTP API exposed on TCP/9200",
+        "Exposed Elasticsearch clusters without security enabled allow unauthenticated index dumping.",
+        "1. Set `network.host: 127.0.0.1` and `xpack.security.enabled: true` in `elasticsearch.yml`.",
     ),
     27017: (
-        Severity.CRITICAL,
-        "CWE-284",
-        "MongoDB database exposed on TCP/27017",
-        "Network-accessible MongoDB instances are frequent targets for automated data extortion when authorization is misconfigured.",
-        (
-            "1. In `/etc/mongod.conf`, set `net.bindIp: 127.0.0.1` and enable `security.authorization: enabled`, then restart `mongod`.\n"
-            "2. Block external TCP/27017 at the firewall (`sudo ufw deny 27017/tcp`)."
-        ),
+        Severity.CRITICAL, "CWE-284", "MongoDB database exposed on TCP/27017",
+        "Network-accessible MongoDB instances are frequent targets for automated data extortion.",
+        "1. Set `net.bindIp: 127.0.0.1` and `security.authorization: enabled` in `mongod.conf`, and block TCP/27017.",
     ),
 }
 
 
 def evaluate_open_port(obs: OpenPortObservation) -> list[Finding]:
     """Evaluate a discovered open port, its service/version banner, and produce actionable remediation."""
-    svc, product, version = parse_service_banner(obs.port, obs.banner)
+    is_tls = bool(obs.tls_version or obs.tls_error)
+    svc, product, version = parse_service_banner(obs.port, obs.banner, is_tls=is_tls)
     ver_label = f"{product} {version}".strip() if product else svc
     banner_line = obs.banner.splitlines()[0][:140] if obs.banner else "TCP handshake succeeded (no text banner)"
     snippet = f"{obs.host}:{obs.port}/tcp OPEN — Service: {svc}" + (f" ({ver_label})" if product else "") + f" | Banner: {banner_line}"
 
     findings: list[Finding] = []
+    seen_cves: set[str] = set()
 
     if product and version:
-        vt = _ver_tuple(version)
-        if vt:
-            for sig_prod, v_min, v_max, cve_id, cvss_score, sev, title, fix in SERVICE_CVE_SIGNATURES:
-                if product.lower() == sig_prod.lower() and v_min <= vt <= v_max:
-                    findings.append(
-                        Finding(
-                            rule_id=f"AEGIS-SCAN-CVE-{obs.port}",
-                            title=f"{title} (detected `{product} {version}`)",
-                            severity=sev,
-                            category=EngineCategory.NETWORK,
-                            file_path=obs.host,
-                            line=obs.port,
-                            description=(
-                                f"Port `{obs.port}/tcp` on `{obs.host}` advertised `{product} {version}`, "
-                                f"matching known vulnerability `{cve_id}` (CVSS {cvss_score})."
-                            ),
-                            remediation=fix,
-                            cwe="CWE-1104",
-                            owasp="A06:2021-Vulnerable and Outdated Components",
-                            cve=cve_id,
-                            cvss=cvss_score,
-                            snippet=snippet,
-                        )
+        for sig_prod, v_intro, v_fixed, cve_id, cvss_score, sev, title, fix in SERVICE_CVE_SIGNATURES:
+            if product.lower() == sig_prod.lower() and is_version_affected(version, v_intro, v_fixed):
+                if cve_id in seen_cves:
+                    continue
+                seen_cves.add(cve_id)
+                findings.append(
+                    Finding(
+                        rule_id=f"AEGIS-SCAN-CVE-{obs.port}-{cve_id}",
+                        title=f"{title} (detected `{product} {version}`)",
+                        severity=sev,
+                        category=EngineCategory.NETWORK,
+                        file_path=obs.host,
+                        line=obs.port,
+                        description=(
+                            f"Port `{obs.port}/tcp` on `{obs.host}` advertised `{product} {version}`, "
+                            f"which is prior to patched version `{v_fixed}` for `{cve_id}` (CVSS {cvss_score})."
+                        ),
+                        remediation=fix,
+                        cwe="CWE-1104",
+                        owasp="A06:2021-Vulnerable and Outdated Components",
+                        cve=cve_id,
+                        cvss=cvss_score,
+                        snippet=snippet,
                     )
+                )
 
     if obs.tls_error:
         findings.append(
@@ -947,7 +680,7 @@ def evaluate_open_port(obs: OpenPortObservation) -> list[Finding]:
             findings.append(
                 Finding(
                     rule_id=f"AEGIS-SCAN-OPEN-{obs.port}",
-                    title=f"Open TCP port {obs.port} ({svc}) detected",
+                    title=f"Open TCP port {obs.port} ({svc}" + (f" — {product}" if product else "") + ") detected",
                     severity=Severity.INFO,
                     category=EngineCategory.NETWORK,
                     file_path=obs.host,
@@ -963,22 +696,22 @@ def evaluate_open_port(obs: OpenPortObservation) -> list[Finding]:
 
 
 def _hardening_guidance_for_port(port: int, svc: str) -> str:
-    if port == 22:
+    if port == 22 or svc == "ssh":
         return (
             "1. If SSH is unneeded, close it: `sudo systemctl disable --now ssh && sudo ufw deny 22/tcp`.\n"
             "2. Otherwise harden `/etc/ssh/sshd_config`: set `PermitRootLogin no`, `PasswordAuthentication no`, "
             "and restrict source IPs (`sudo ufw limit 22/tcp`)."
         )
-    if port in (80, 3000, 5000, 8000, 8008, 8080, 8123, 8888, 9000, 9090):
+    if svc == "http":
         return (
-            f"1. Redirect plaintext HTTP on TCP/{port} to HTTPS (TCP/443) with 301 Permanent Redirect and HSTS.\n"
+            f"1. Redirect plaintext HTTP on TCP/{port} to HTTPS with 301 Permanent Redirect and HSTS.\n"
             f"2. Suppress version banners (`server_tokens off;` in nginx / `ServerTokens Prod` in Apache).\n"
-            f"3. If this port is a dev/internal panel, bind it to `127.0.0.1` or close TCP/{port} on the firewall."
+            f"3. If this port is a dev/internal server, bind it to `127.0.0.1` or close TCP/{port} on the firewall."
         )
-    if port in (443, 8443):
+    if svc == "https":
         return (
             f"1. Suppress version headers (`server_tokens off;` / `ServerTokens Prod`) and enforce TLS 1.2/1.3.\n"
-            f"2. Configure HSTS, CSP, `X-Content-Type-Options: nosniff`, and run `aegisscan headers https://<host>` to verify."
+            f"2. Configure HSTS, CSP, `X-Content-Type-Options: nosniff`, and run `aegisscan headers https://<host>:{port}` to verify."
         )
     return (
         f"1. Verify whether `{svc}` on TCP/{port} is required to be reachable on this interface.\n"
@@ -986,19 +719,40 @@ def _hardening_guidance_for_port(port: int, svc: str) -> str:
     )
 
 
-def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, OpenPortObservation | None]:
-    """Perform a standard read-only TCP connection + passive banner check.
+def _probe_tls_http(host: str, port: int, timeout: float) -> tuple[str, str | None, str | None]:
+    """Attempt a TLS handshake + HTTP HEAD probe on `(host, port)`."""
+    ctx = ssl.create_default_context()
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as raw_sock:
+            raw_sock.settimeout(timeout)
+            with ctx.wrap_socket(raw_sock, server_hostname=host) as ssock:
+                tls_ver = ssock.version()
+                req = f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: AegisScan/1.1\r\nConnection: close\r\n\r\n"
+                ssock.sendall(req.encode("ascii", errors="ignore"))
+                banner = ssock.recv(1024).decode("latin1", errors="ignore")
+                return banner, tls_ver, None
+    except ssl.SSLCertVerificationError as exc:
+        return "", None, (exc.verify_message or "certificate verification failed")
+    except OSError:
+        return "", None, None
 
-    Returns `(state, observation)` where `state` is `'open'`, `'closed'` (TCP RST), or `'filtered'` (timeout/drop).
+
+def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, OpenPortObservation | None]:
+    """Port-agnostic multi-stage TCP service & version probe.
+
+    1. Connects via TCP (`closed` on RST, `filtered` on timeout).
+    2. For implicit TLS ports, performs TLS handshake + HTTP HEAD.
+    3. For ANY other port (e.g. `22`, `80`, `8899`), waits briefly for a server-speaks-first greeting
+       (SSH, FTP, SMTP, MySQL); if the service stays silent (client-speaks-first protocol like HTTP
+       on arbitrary port `8899`), automatically sends an HTTP `HEAD /` probe on the open socket!
     """
     try:
         sock = socket.create_connection((host, port), timeout=timeout)
     except ConnectionRefusedError:
         return "closed", None
-    except (TimeoutError, socket.timeout):
+    except TimeoutError:
         return "filtered", None
     except OSError as exc:
-        # Windows WSAECONNREFUSED = 10061 -> actively closed by live host
         if getattr(exc, "winerror", None) == 10061:
             return "closed", None
         return "filtered", None
@@ -1007,33 +761,36 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
     tls_ver: str | None = None
     tls_err: str | None = None
 
-    with sock:
-        sock.settimeout(timeout)
-        if port in TLS_LIKE_PORTS:
-            ctx = ssl.create_default_context()
+    if port in IMPLICIT_TLS_PORTS:
+        sock.close()
+        banner, tls_ver, tls_err = _probe_tls_http(host, port, timeout)
+    else:
+        with sock:
+            # Stage 1: Check if server speaks first (SSH, FTP, SMTP, POP3, MySQL, etc.)
+            greet_wait = min(0.35, max(0.12, timeout * 0.35))
+            sock.settimeout(greet_wait)
             try:
-                with ctx.wrap_socket(sock, server_hostname=host) as ssock:
-                    tls_ver = ssock.version()
-                    req = f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: AegisScan/1.0\r\nConnection: close\r\n\r\n"
-                    ssock.sendall(req.encode("ascii", errors="ignore"))
-                    banner = ssock.recv(1024).decode("latin1", errors="ignore")
-            except ssl.SSLCertVerificationError as exc:
-                tls_err = exc.verify_message or "certificate verification failed"
-            except OSError:
-                pass
-        elif port in HTTP_LIKE_PORTS:
-            try:
-                req = f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: AegisScan/1.0\r\nConnection: close\r\n\r\n"
-                sock.sendall(req.encode("ascii", errors="ignore"))
-                banner = sock.recv(1024).decode("latin1", errors="ignore")
-            except OSError:
-                pass
-        else:
-            try:
-                raw = sock.recv(512)
-                banner = raw.decode("latin1", errors="ignore")
+                first_bytes = sock.recv(512)
+                banner = first_bytes.decode("latin1", errors="ignore")
+            except TimeoutError:
+                banner = ""
             except OSError:
                 banner = ""
+
+            # Stage 2: Port-agnostic HTTP probe on ANY silent TCP port (e.g. HTTP server on 8899!)
+            if not banner:
+                sock.settimeout(max(0.3, timeout - greet_wait))
+                try:
+                    req = f"HEAD / HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: AegisScan/1.1\r\nConnection: close\r\n\r\n"
+                    sock.sendall(req.encode("ascii", errors="ignore"))
+                    raw_resp = sock.recv(1024)
+                    # Detect TLS Alert record (\x15\x03) on custom HTTPS port (e.g. 8899 speaking TLS!)
+                    if len(raw_resp) >= 2 and raw_resp[0] == 0x15 and raw_resp[1] == 0x03:
+                        banner, tls_ver, tls_err = _probe_tls_http(host, port, timeout)
+                    else:
+                        banner = raw_resp.decode("latin1", errors="ignore")
+                except OSError:
+                    pass
 
     return (
         "open",
@@ -1053,12 +810,10 @@ def scan_network_targets(
     timeout: float = 1.5,
     max_workers: int = 64,
 ) -> ScanReport:
-    """Discover host telemetry and scan authorized host(s) for open TCP ports, versions, CVEs, and fixes."""
     start = time.perf_counter()
     hosts = parse_network_targets(target_spec)
     port_list = ports or list(DEFAULT_SCAN_PORTS)
 
-    # 1. Host / Device Discovery (ICMP, ARP MAC/Vendor, Reverse DNS, NetBIOS)
     raw_profiles: dict[str, dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=min(32, max(1, len(hosts)))) as dpool:
         fut_map = {dpool.submit(discover_host_profile, h, min(1.5, timeout)): h for h in hosts}
@@ -1066,7 +821,6 @@ def scan_network_targets(
             h = fut_map[fut]
             raw_profiles[h] = fut.result()
 
-    # 2. Concurrent TCP port & service banner probing
     probes = [(h, p) for h in hosts for p in port_list]
     findings: list[Finding] = []
     open_by_host: dict[str, list[OpenPortObservation]] = {h: [] for h in hosts}
@@ -1075,10 +829,9 @@ def scan_network_targets(
 
     with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(probes)))) as pool:
         p_futs = {pool.submit(probe_tcp_port, h, p, timeout): (h, p) for h, p in probes}
-        for fut in as_completed(p_futs):
-            h, _ = p_futs[fut]
-            res = fut.result()
-            # Backward-compatible unpack in case a test monkeypatches probe_tcp_port -> OpenPortObservation | None
+        for p_fut in as_completed(p_futs):
+            h, _ = p_futs[p_fut]
+            res: Any = p_fut.result()
             if isinstance(res, tuple):
                 state, obs = res
             else:
@@ -1093,7 +846,6 @@ def scan_network_targets(
             else:
                 filtered_count[h] += 1
 
-    # 3. Finalize enriched Device / Host Telemetry profiles
     host_profiles: list[dict[str, Any]] = []
     for h in hosts:
         prof = raw_profiles[h]
@@ -1121,8 +873,8 @@ def scan_network_targets(
                 prof["ttl"],
                 open_ports_set,
                 [o.banner for o in obs_list],
-                hostname=prof["hostname"],
-                vendor=prof["vendor"],
+                hostname=str(prof["hostname"]),
+                vendor=str(prof["vendor"]),
             )
             if alive
             else "N/A (Host Unreachable)"
@@ -1130,7 +882,7 @@ def scan_network_targets(
 
         services_summary = []
         for o in obs_list:
-            svc, prod, ver = parse_service_banner(o.port, o.banner)
+            svc, prod, ver = parse_service_banner(o.port, o.banner, is_tls=bool(o.tls_version or o.tls_error))
             services_summary.append(
                 {
                     "port": o.port,
@@ -1140,7 +892,6 @@ def scan_network_targets(
                 }
             )
 
-        # Keep single-IP reports informative; on multi-host /24 scans, include active hosts (or all if single target)
         if alive or len(hosts) <= 4:
             host_profiles.append(
                 {
@@ -1168,7 +919,7 @@ def scan_network_targets(
 
     return ScanReport(
         target_path=f"netscan://{target_spec} ({len(hosts)} host(s), {len(port_list)} port(s)/host)",
-        scanned_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        scanned_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         duration_seconds=time.perf_counter() - start,
         files_scanned=len(probes),
         findings=sorted_findings,
