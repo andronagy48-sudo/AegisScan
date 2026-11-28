@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 
-from aegisscan.models import ScanReport, Severity
+from aegisscan import __version__
+from aegisscan.models import ScanReport
 
 ANSI = {
     "RESET": "\033[0m",
@@ -37,6 +38,12 @@ def to_markdown_report(report: ScanReport) -> str:
         "",
     ]
 
+    if report.warnings:
+        lines.extend(["## Scan Warnings", ""])
+        for w in report.warnings:
+            lines.append(f"- **Warning:** {w}")
+        lines.append("")
+
     if report.host_profiles:
         lines.extend(["## Scanned Device / Host Telemetry", ""])
         for hp in report.host_profiles:
@@ -65,7 +72,7 @@ def to_markdown_report(report: ScanReport) -> str:
     )
 
     if not report.findings:
-        lines.append("No vulnerabilities detected across scanned files.")
+        lines.append("No vulnerabilities detected across scanned targets.")
         return "\n".join(lines) + "\n"
 
     for idx, f in enumerate(report.findings, start=1):
@@ -87,12 +94,14 @@ def to_markdown_report(report: ScanReport) -> str:
 
 
 def format_terminal_summary(report: ScanReport, color: bool = True) -> str:
-    c = (lambda k: ANSI.get(k, "")) if color else (lambda _: "")
+    def c(key: str) -> str:
+        return ANSI.get(key, "") if color else ""
+
     counts = report.counts_by_severity
     unit_label = "Ports Probed  " if report.host_profiles else "Files Scanned "
     out: list[str] = [
         f"{c('BOLD')}======================================================================{c('RESET')}",
-        f"{c('BOLD')}  AegisScan v1.0.0 — Multi-Engine Vulnerability Assessment{c('RESET')}",
+        f"{c('BOLD')}  AegisScan v{__version__} — Multi-Engine Vulnerability Assessment{c('RESET')}",
         f"{c('BOLD')}======================================================================{c('RESET')}",
         f"  Target        : {report.target_path}",
         f"  Engines       : {', '.join(report.engines_enabled)}",
@@ -109,6 +118,11 @@ def format_terminal_summary(report: ScanReport, color: bool = True) -> str:
         ),
         "======================================================================",
     ]
+
+    if report.warnings:
+        for w in report.warnings:
+            out.append(f"  {c('MEDIUM')}[!] WARNING: {w}{c('RESET')}")
+        out.append("----------------------------------------------------------------------")
 
     if report.host_profiles:
         out.append(f"  {c('BOLD')}SCANNED DEVICE / HOST TELEMETRY:{c('RESET')}")
@@ -153,7 +167,7 @@ def format_terminal_summary(report: ScanReport, color: bool = True) -> str:
         out.append(f"             {c('DIM')}at {f.file_path}:{f.line}{c('RESET')}")
         if f.snippet:
             out.append(f"             {c('DIM')}| {f.snippet}{c('RESET')}")
-        out.append(f"             How to Close / Fix:\n               " + "\n               ".join(f.remediation.splitlines()))
+        out.append("             How to Close / Fix:\n               " + "\n               ".join(f.remediation.splitlines()))
         out.append("")
 
     return "\n".join(out)
