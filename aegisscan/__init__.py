@@ -1,4 +1,4 @@
-"""AegisScan — Multi-engine security vulnerability scanner."""
+"""AegisScan — Multi-engine network and application vulnerability scanner."""
 
-__version__ = "1.0.0"
-__author__ = "Andro Nagy"
+__all__ = ["__version__"]
+__version__ = "1.1.0"
