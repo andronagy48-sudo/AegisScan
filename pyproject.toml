@@ -44,6 +44,9 @@ aegisscan = "aegisscan.cli:main"
 [tool.setuptools.packages.find]
 include = ["aegisscan*"]
 
+[tool.setuptools.package-data]
+aegisscan = ["data/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
@@ -57,7 +60,7 @@ select = ["E", "F", "I", "B", "UP", "S102", "S307"]
 ignore = ["E501"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "py311"
 strict = true
 warn_unused_configs = true
 
