@@ -4,8 +4,27 @@ from __future__ import annotations
 
 import html
 import json
+from typing import Any
 
+from aegisscan import __version__
 from aegisscan.models import ScanReport
+
+
+def safe_json_for_html_script(value: Any) -> str:
+    """Serialize JSON safely for inline `<script>` embedding.
+
+    Escapes `<`, `>`, `&`, and Unicode line terminators (`U+2028`, `U+2029`) as `\\uXXXX`
+    sequences so untrusted code snippets containing `</script>` or `<!--` can never break
+    out of the `<script>` element during HTML tokenization.
+    """
+    raw = json.dumps(value)
+    return (
+        raw.replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
 
 
 def to_html_dashboard(report: ScanReport) -> str:
@@ -14,8 +33,18 @@ def to_html_dashboard(report: ScanReport) -> str:
     score = report.security_score
     grade = report.grade
     score_color = "#22c55e" if score >= 80 else "#f59e0b" if score >= 55 else "#ef4444"
-    findings_json = json.dumps([f.to_dict() for f in report.findings])
+    findings_json = safe_json_for_html_script([f.to_dict() for f in report.findings])
     unit_word = "ports probed" if report.host_profiles else "files"
+
+    warnings_html = ""
+    if report.warnings:
+        items = "".join(f"<li>{html.escape(w)}</li>" for w in report.warnings)
+        warnings_html = (
+            '<section class="card" style="border-color:rgba(234,179,8,0.45);background:rgba(234,179,8,0.08);">'
+            '<div style="font-size:12px;font-weight:800;color:#facc15;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Scan Warnings</div>'
+            f'<ul style="padding-left:18px;font-size:13px;color:#fef08a;">{items}</ul>'
+            "</section>"
+        )
 
     hosts_html = ""
     if report.host_profiles:
@@ -26,29 +55,29 @@ def to_html_dashboard(report: ScanReport) -> str:
             if not hp["alive"]:
                 note_html = (
                     '<div style="margin-top:10px;font-size:12.5px;color:#fde047;">'
-                    'Target did not respond to ICMP Ping, LAN ARP, or TCP probes — verify the IP is online or scan your /24 subnet.'
-                    '</div>'
+                    "Target did not respond to ICMP Ping, LAN ARP, or TCP probes &mdash; verify the IP is online or scan your /24 subnet."
+                    "</div>"
                 )
             elif hp["open_count"] == 0:
                 note_html = (
                     f'<div style="margin-top:10px;font-size:12.5px;color:#86efac;">'
-                    f'Device is ONLINE on your network with 0 exposed services across {hp["ports_probed"]} probed ports (firewalled/hardened client). '
-                    f'Run with <code>--ports 1-1024</code> to sweep additional ports.'
-                    f'</div>'
+                    f'Device is ONLINE on your network with 0 exposed services across {int(hp["ports_probed"])} probed ports (firewalled/hardened client). '
+                    f"Run with <code>--ports 1-1024</code> to sweep additional ports."
+                    f"</div>"
                 )
             cards.append(
                 f"""<div class="card" style="display:flex;flex-direction:column;gap:8px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                    <div style="font-size:17px;font-weight:800;font-family:Consolas,monospace;">Host: {html.escape(hp['ip'])}</div>
-                    <span class="tag" style="color:{badge_col};border-color:{badge_col};font-weight:700;">{html.escape(hp['status'])}</span>
+                    <div style="font-size:17px;font-weight:800;font-family:Consolas,monospace;">Host: {html.escape(str(hp['ip']))}</div>
+                    <span class="tag" style="color:{badge_col};border-color:{badge_col};font-weight:700;">{html.escape(str(hp['status']))}</span>
                   </div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:13px;margin-top:4px;">
-                    <div><span style="color:var(--muted);">Hostname / NetBIOS:</span> <code>{html.escape(hp['hostname'])}</code></div>
-                    <div><span style="color:var(--muted);">MAC Address:</span> <code>{html.escape(hp['mac'])}</code></div>
-                    <div><span style="color:var(--muted);">Hardware / Wi-Fi Vendor:</span> {html.escape(hp['vendor'])}</div>
-                    <div><span style="color:var(--muted);">OS / Device Fingerprint:</span> {html.escape(hp['os_guess'])}</div>
-                    <div><span style="color:var(--muted);">Ping Latency:</span> <code>{html.escape(hp['rtt_ms'])}</code></div>
-                    <div><span style="color:var(--muted);">Port States ({hp['ports_probed']} probed):</span> <strong>{hp['open_count']}</strong> Open &middot; <strong>{hp['closed_count']}</strong> Closed (RST) &middot; <strong>{hp['filtered_count']}</strong> Filtered</div>
+                    <div><span style="color:var(--muted);">Hostname / NetBIOS:</span> <code>{html.escape(str(hp['hostname']))}</code></div>
+                    <div><span style="color:var(--muted);">MAC Address:</span> <code>{html.escape(str(hp['mac']))}</code></div>
+                    <div><span style="color:var(--muted);">Hardware / Wi-Fi Vendor:</span> {html.escape(str(hp['vendor']))}</div>
+                    <div><span style="color:var(--muted);">OS / Device Fingerprint:</span> {html.escape(str(hp['os_guess']))}</div>
+                    <div><span style="color:var(--muted);">Ping Latency:</span> <code>{html.escape(str(hp['rtt_ms']))}</code></div>
+                    <div><span style="color:var(--muted);">Port States ({int(hp['ports_probed'])} probed):</span> <strong>{int(hp['open_count'])}</strong> Open &middot; <strong>{int(hp['closed_count'])}</strong> Closed (RST) &middot; <strong>{int(hp['filtered_count'])}</strong> Filtered</div>
                   </div>
                   {note_html}
                 </div>"""
@@ -60,7 +89,8 @@ def to_html_dashboard(report: ScanReport) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AegisScan Security Report — {html.escape(report.target_path)}</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';" />
+  <title>AegisScan Security Report &mdash; {html.escape(report.target_path)}</title>
   <style>
     :root {{
       --bg: #070b14; --card: #101726; --soft: #0c1220; --border: #1f2b45;
@@ -102,7 +132,7 @@ def to_html_dashboard(report: ScanReport) -> str:
   <div class="wrap">
     <header class="card top">
       <div>
-        <div class="brand">AegisScan v1.0.0 &middot; Executive Security Report</div>
+        <div class="brand">AegisScan v{html.escape(__version__)} &middot; Executive Security Report</div>
         <h1>Target: {html.escape(report.target_path)}</h1>
         <div class="meta">Scanned {report.files_scanned} {unit_word} in {report.duration_seconds:.2f}s &middot; {html.escape(report.scanned_at)} &middot; Engines: {html.escape(", ".join(report.engines_enabled))}</div>
       </div>
@@ -114,6 +144,8 @@ def to_html_dashboard(report: ScanReport) -> str:
         <div class="grade">{grade}</div>
       </div>
     </header>
+
+    {warnings_html}
 
     <section class="kpis">
       <div class="kpi"><div class="num" style="color:var(--crit)">{counts['CRITICAL']}</div><div class="lbl">Critical</div></div>
@@ -145,7 +177,7 @@ def to_html_dashboard(report: ScanReport) -> str:
     const DATA = {findings_json};
     let activeSev = "ALL";
     let query = "";
-    const esc = s => String(s || "").replace(/[&<>"']/g, c => ({{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","'":"&#39;"}})[c]);
+    const esc = s => String(s || "").replace(/[&<>"']/g, c => ({{"&":"&amp;","<":"&lt;",">":"&gt;","\\\"":"&quot;","'":"&#39;"}})[c]);
 
     function render() {{
       const list = document.getElementById("list");
@@ -186,7 +218,7 @@ ${{esc(f.remediation)}}</div>
       btn.onclick = () => {{
         document.querySelectorAll("#sev-pills .pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        activeSev = btn.dataset.sev;
+        activeSev = btn.dataset.sev || "ALL";
         render();
       }};
     }});
