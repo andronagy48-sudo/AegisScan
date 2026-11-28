@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     CRITICAL = "CRITICAL"
     HIGH = "HIGH"
     MEDIUM = "MEDIUM"
@@ -34,7 +34,7 @@ class Severity(str, Enum):
         return "note"
 
 
-class EngineCategory(str, Enum):
+class EngineCategory(StrEnum):
     SAST = "SAST"
     SECRETS = "SECRETS"
     SCA = "SCA"
@@ -81,6 +81,7 @@ class ScanReport:
     findings: list[Finding] = field(default_factory=list)
     engines_enabled: list[str] = field(default_factory=list)
     host_profiles: list[dict[str, Any]] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def counts_by_severity(self) -> dict[str, int]:
@@ -138,5 +139,6 @@ class ScanReport:
                 "by_category": self.counts_by_category,
             },
             "host_profiles": self.host_profiles,
+            "warnings": self.warnings,
             "findings": [f.to_dict() for f in self.findings],
         }
