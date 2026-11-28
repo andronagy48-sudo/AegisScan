@@ -8,6 +8,7 @@ import urllib.error
 from pathlib import Path
 
 from aegisscan import __version__
+from aegisscan.cve_intel import get_database_stats
 from aegisscan.engines.headers_engine import audit_url_headers
 from aegisscan.engines.local_net_engine import audit_local_host
 from aegisscan.engines.netscan_engine import (
@@ -120,10 +121,14 @@ def build_parser() -> argparse.ArgumentParser:
     net_p.add_argument(
         "--ports",
         default=None,
-        help="Comma-separated ports or ranges (e.g. '21,22,80,443,445,3306,3389,6379,8000-8080'; default: top 25 services)",
+        help="Comma-separated ports or ranges (e.g. '21,22,80,443,445,3306,3389,8000-8080'; default: top 25 services)",
     )
     net_p.add_argument("--timeout", type=float, default=1.5, help="Per-port TCP connect timeout in seconds (default: 1.5)")
+    net_p.add_argument("--offline", action="store_true", help="Disable live NIST NVD v2.0 API queries and use built-in CVE database only")
     _add_report_args(net_p)
+
+    # 2b. CVE Database Statistics & Intelligence Sources
+    sub.add_parser("db-info", help="Display built-in CVE database statistics and live NVD/OSV intelligence sources")
 
     # 3. Dedicated PCAP network traffic forensics subcommand
     pcap_p = sub.add_parser("pcap", help="Analyze .pcap/.cap packet captures for port scans, cleartext auth, and SMBv1")
@@ -152,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         if not target_path.exists() and (args.ports is not None or is_network_target(args.target)):
             try:
                 port_list = parse_ports(args.ports)
-                report = scan_network_targets(args.target, ports=port_list, timeout=args.timeout)
+                report = scan_network_targets(args.target, ports=port_list, timeout=args.timeout, offline=args.offline)
             except ValueError as exc:
                 print(f"Error: {exc}", file=sys.stderr)
                 return 2
@@ -171,11 +176,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "netscan":
         try:
             port_list = parse_ports(args.ports)
-            report = scan_network_targets(args.target, ports=port_list, timeout=args.timeout)
+            report = scan_network_targets(args.target, ports=port_list, timeout=args.timeout, offline=args.offline)
         except ValueError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2
         return _emit_report_and_gate(report, args)
+
+    if args.command == "db-info":
+        st = get_database_stats()
+        print(f"AegisScan v{__version__} — Hybrid CVE Intelligence Engine")
+        print(f"  Built-in Network Service Signatures : {st['service_signatures']}")
+        print(f"  Built-in Package (PyPI/npm) Rules   : {st['package_signatures']}")
+        print(f"  Total Offline Signatures            : {st['total_signatures']} ({st['unique_cves']} unique CVEs across {st['covered_products']} products)")
+        print(f"  Live NIST NVD v2.0 CPE Mappings     : {st['nvd_cpe_mappings']} server products (250,000+ NVD CVEs online)")
+        print("  Live OSV.dev Batch API              : Enabled by default for PyPI & npm dependencies")
+        return 0
 
     if args.command == "pcap":
         target_path = Path(args.target)
