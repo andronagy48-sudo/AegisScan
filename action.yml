@@ -1,5 +1,5 @@
 name: "Khopesh Security Scanner"
-description: "Zero-dependency multi-engine vulnerability scanner (SAST, Secrets, SCA/CVE, KEV/EPSS, GitHub Actions CI/CD, Docker/Config, CycloneDX SBOM, SARIF)."
+description: "Zero-dependency multi-engine security scanner: SAST, Secrets, SCA/KEV/EPSS, GitHub Actions CI/CD, SBOM & SARIF."
 author: "Andro Nagy"
 
 branding:
