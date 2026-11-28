@@ -23,6 +23,7 @@ from aegisscan.cve_intel import (
     query_nvd_cpe_live,
 )
 from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
+from aegisscan.threat_intel import enrich_findings_with_threat_intel, finding_priority_key
 
 DEFAULT_SCAN_PORTS: tuple[int, ...] = (
     21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 389, 443, 445, 548, 554, 631,
@@ -32,7 +33,7 @@ DEFAULT_SCAN_PORTS: tuple[int, ...] = (
 )
 
 IMPLICIT_TLS_PORTS = {443, 465, 636, 993, 995, 2376, 5986, 8443, 9443}
-MAX_HOSTS_PER_SCAN = 256
+MAX_HOSTS_PER_SCAN = 65536
 MAX_PORTS_PER_HOST = 10000
 
 WELL_KNOWN_SERVICES: dict[int, str] = {
@@ -159,9 +160,32 @@ def infer_os_from_signals(
     return "Undetermined (ICMP blocked & no OS-identifying ports)"
 
 
+def _strip_ipv6_brackets(raw: str) -> str:
+    s = raw.strip()
+    if s.startswith("[") and s.endswith("]"):
+        return s[1:-1].strip()
+    return s
+
+
+def _is_ipv6_address(host: str) -> bool:
+    try:
+        return isinstance(ipaddress.ip_address(_strip_ipv6_brackets(host)), ipaddress.IPv6Address)
+    except ValueError:
+        return False
+
+
+def _format_http_host(host: str, port: int | None = None) -> str:
+    bare = _strip_ipv6_brackets(host)
+    if _is_ipv6_address(bare):
+        return f"[{bare}]:{port}" if port is not None else f"[{bare}]"
+    return f"{bare}:{port}" if port is not None else bare
+
+
 def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
     sys_name = platform.system().lower()
     is_win = sys_name == "windows"
+    bare_host = _strip_ipv6_brackets(host)
+    is_v6 = _is_ipv6_address(bare_host)
 
     icmp_alive = False
     rtt_ms = ""
@@ -170,41 +194,47 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
     vendor = ""
     hostname = ""
 
-    is_self = host.lower() in ("127.0.0.1", "::1", "localhost")
+    is_self = bare_host.lower() in ("127.0.0.1", "::1", "localhost")
     if not is_self:
         try:
-            _, _, local_ips = socket.gethostbyname_ex(socket.gethostname())
-            if host in local_ips:
+            infos = socket.getaddrinfo(socket.gethostname(), None)
+            local_ips = {str(info[4][0]).split("%", 1)[0] for info in infos}
+            if bare_host in local_ips:
                 is_self = True
                 hostname = platform.node() or socket.gethostname()
         except OSError:
             pass
 
-    ping_cmd = (
-        ["ping", "-n", "1", "-w", str(int(timeout * 1000)), host]
-        if is_win
-        else ["ping", "-c", "1", "-W", str(max(1, int(timeout))), host]
-    )
+    if is_win:
+        ping_cmd = ["ping", "-6" if is_v6 else "-4", "-n", "1", "-w", str(int(timeout * 1000)), bare_host]
+    else:
+        ping_cmd = ["ping", "-6" if is_v6 else "-4", "-c", "1", "-W", str(max(1, int(timeout))), bare_host]
     try:
         p = subprocess.run(ping_cmd, capture_output=True, text=True, timeout=timeout + 1.5, check=False)
         out = p.stdout or ""
-        m_ttl = re.search(r"(?i)\bttl[=:](\d+)", out)
+        m_ttl = re.search(r"(?i)\b(?:ttl|hlim)[=:](\d+)", out)
         if m_ttl:
             icmp_alive = True
             ttl = int(m_ttl.group(1))
-        m_rtt = re.search(r"(?i)(?:time|zeit|temps)[=<]\s*(\d+\s*ms)", out)
+        m_rtt = re.search(r"(?i)(?:time|zeit|temps)[=<]\s*(\d+(?:\.\d+)?\s*ms)", out)
         if m_rtt:
             rtt_ms = m_rtt.group(1).replace(" ", "")
+            icmp_alive = True
         elif icmp_alive and "<1ms" in out.lower():
             rtt_ms = "<1ms"
     except (OSError, subprocess.SubprocessError):
         pass
 
     if not is_self:
-        arp_cmd = ["arp", "-a", host] if is_win else ["ip", "neigh", "show", host]
+        if is_win:
+            arp_cmd = ["netsh", "interface", "ipv6", "show", "neighbors"] if is_v6 else ["arp", "-a", bare_host]
+        else:
+            arp_cmd = ["ip", "-6" if is_v6 else "-4", "neigh", "show", bare_host]
         try:
             ap = subprocess.run(arp_cmd, capture_output=True, text=True, timeout=2.0, check=False)
             arp_out = ap.stdout or ""
+            if is_win and is_v6:
+                arp_out = "\n".join(ln for ln in arp_out.splitlines() if bare_host.lower() in ln.lower())
             m_mac = re.search(r"([0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5})", arp_out)
             if m_mac:
                 cand = m_mac.group(1).upper().replace("-", ":")
@@ -216,15 +246,15 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
 
     if not hostname:
         try:
-            resolved, _, _ = socket.gethostbyaddr(host)
-            if resolved and resolved != host:
+            resolved, _, _ = socket.gethostbyaddr(bare_host)
+            if resolved and resolved != bare_host:
                 hostname = resolved
         except OSError:
             pass
 
-    if not hostname and is_win and (icmp_alive or mac):
+    if not hostname and is_win and not is_v6 and (icmp_alive or mac):
         try:
-            nb = subprocess.run(["nbtstat", "-A", host], capture_output=True, text=True, timeout=1.5, check=False)
+            nb = subprocess.run(["nbtstat", "-A", bare_host], capture_output=True, text=True, timeout=1.5, check=False)
             for line in (nb.stdout or "").splitlines():
                 m_nb = re.match(r"^\s*([A-Za-z0-9._-]+)\s+<00>\s+UNIQUE", line)
                 if m_nb:
@@ -234,7 +264,8 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
             pass
 
     return {
-        "ip": host,
+        "ip": bare_host,
+        "ip_version": 6 if is_v6 else 4,
         "is_local_machine": is_self,
         "icmp_alive": icmp_alive,
         "arp_alive": bool(mac),
@@ -247,7 +278,7 @@ def discover_host_profile(host: str, timeout: float = 1.2) -> dict[str, Any]:
 
 
 def is_network_target(raw: str) -> bool:
-    candidate = raw.strip()
+    candidate = _strip_ipv6_brackets(raw)
     if not candidate:
         return False
     if candidate.lower() == "localhost":
@@ -265,15 +296,16 @@ def is_network_target(raw: str) -> bool:
     return bool(HOSTNAME_RE.match(candidate))
 
 
-def parse_network_targets(target_spec: str) -> list[str]:
-    spec = target_spec.strip()
+def parse_network_targets(target_spec: str, max_hosts: int = MAX_HOSTS_PER_SCAN) -> list[str]:
+    spec = _strip_ipv6_brackets(target_spec)
     if not spec:
         raise ValueError("Empty network target.")
     if "/" in spec:
         net = ipaddress.ip_network(spec, strict=False)
-        if net.num_addresses > MAX_HOSTS_PER_SCAN:
+        if net.num_addresses > max_hosts:
             raise ValueError(
-                f"CIDR range {spec} spans {net.num_addresses} addresses; maximum allowed per scan is {MAX_HOSTS_PER_SCAN} (/24)."
+                f"CIDR range {spec} spans {net.num_addresses} addresses; maximum allowed per scan is {max_hosts} "
+                "(IPv4 /16 or IPv6 /112)."
             )
         hosts = [str(ip) for ip in net.hosts()]
         return hosts or [str(net.network_address)]
@@ -558,7 +590,7 @@ def evaluate_open_port(
                     line=obs.port,
                     description=(
                         f"Port `{obs.port}/tcp` on `{obs.host}` advertised `{product} {version}`, "
-                        f"matching `{adv.cve}` (CVSS {adv.cvss}, fixed in `{adv.fixed}`)."
+                        f"matching `{adv.cve}` (CVSS {adv.cvss}, fixed in `{adv.fixed_for(version)}`)."
                     ),
                     remediation=adv.remediation,
                     cwe="CWE-1104",
@@ -687,14 +719,15 @@ def _hardening_guidance_for_port(port: int, svc: str) -> str:
 
 
 def _probe_tls_http(host: str, port: int, timeout: float) -> tuple[str, str | None, str | None]:
-    """Attempt a TLS handshake + HTTP HEAD probe on `(host, port)`."""
+    """Attempt a TLS handshake + HTTP HEAD probe on `(host, port)` (IPv4 or IPv6)."""
+    bare_host = _strip_ipv6_brackets(host)
     ctx = ssl.create_default_context()
     try:
-        with socket.create_connection((host, port), timeout=timeout) as raw_sock:
+        with socket.create_connection((bare_host, port), timeout=timeout) as raw_sock:
             raw_sock.settimeout(timeout)
-            with ctx.wrap_socket(raw_sock, server_hostname=host) as ssock:
+            with ctx.wrap_socket(raw_sock, server_hostname=bare_host) as ssock:
                 tls_ver = ssock.version()
-                req = f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: AegisScan/1.1\r\nConnection: close\r\n\r\n"
+                req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host)}\r\nUser-Agent: AegisScan/1.2\r\nConnection: close\r\n\r\n"
                 ssock.sendall(req.encode("ascii", errors="ignore"))
                 banner = ssock.recv(1024).decode("latin1", errors="ignore")
                 return banner, tls_ver, None
@@ -705,7 +738,7 @@ def _probe_tls_http(host: str, port: int, timeout: float) -> tuple[str, str | No
 
 
 def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, OpenPortObservation | None]:
-    """Port-agnostic multi-stage TCP service & version probe.
+    """Port-agnostic multi-stage TCP service & version probe (supports IPv4 and IPv6).
 
     1. Connects via TCP (`closed` on RST, `filtered` on timeout).
     2. For implicit TLS ports, performs TLS handshake + HTTP HEAD.
@@ -713,8 +746,9 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
        (SSH, FTP, SMTP, MySQL); if the service stays silent (client-speaks-first protocol like HTTP
        on arbitrary port `8899`), automatically sends an HTTP `HEAD /` probe on the open socket!
     """
+    bare_host = _strip_ipv6_brackets(host)
     try:
-        sock = socket.create_connection((host, port), timeout=timeout)
+        sock = socket.create_connection((bare_host, port), timeout=timeout)
     except ConnectionRefusedError:
         return "closed", None
     except TimeoutError:
@@ -730,7 +764,7 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
 
     if port in IMPLICIT_TLS_PORTS:
         sock.close()
-        banner, tls_ver, tls_err = _probe_tls_http(host, port, timeout)
+        banner, tls_ver, tls_err = _probe_tls_http(bare_host, port, timeout)
     else:
         with sock:
             # Stage 1: Check if server speaks first (SSH, FTP, SMTP, POP3, MySQL, etc.)
@@ -748,12 +782,12 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
             if not banner:
                 sock.settimeout(max(0.3, timeout - greet_wait))
                 try:
-                    req = f"HEAD / HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: AegisScan/1.1\r\nConnection: close\r\n\r\n"
+                    req = f"HEAD / HTTP/1.1\r\nHost: {_format_http_host(bare_host, port)}\r\nUser-Agent: AegisScan/1.2\r\nConnection: close\r\n\r\n"
                     sock.sendall(req.encode("ascii", errors="ignore"))
                     raw_resp = sock.recv(1024)
                     # Detect TLS Alert record (\x15\x03) on custom HTTPS port (e.g. 8899 speaking TLS!)
                     if len(raw_resp) >= 2 and raw_resp[0] == 0x15 and raw_resp[1] == 0x03:
-                        banner, tls_ver, tls_err = _probe_tls_http(host, port, timeout)
+                        banner, tls_ver, tls_err = _probe_tls_http(bare_host, port, timeout)
                     else:
                         banner = raw_resp.decode("latin1", errors="ignore")
                 except OSError:
@@ -762,7 +796,7 @@ def probe_tcp_port(host: str, port: int, timeout: float = 1.5) -> tuple[str, Ope
     return (
         "open",
         OpenPortObservation(
-            host=host,
+            host=bare_host,
             port=port,
             banner=banner,
             tls_version=tls_ver,
@@ -777,9 +811,10 @@ def scan_network_targets(
     timeout: float = 1.5,
     max_workers: int = 64,
     offline: bool = False,
+    max_hosts: int = MAX_HOSTS_PER_SCAN,
 ) -> ScanReport:
     start = time.perf_counter()
-    hosts = parse_network_targets(target_spec)
+    hosts = parse_network_targets(target_spec, max_hosts=max_hosts)
     port_list = ports or list(DEFAULT_SCAN_PORTS)
     scan_warnings: list[str] = []
 
@@ -881,10 +916,8 @@ def scan_network_targets(
                 }
             )
 
-    sorted_findings = sorted(
-        findings,
-        key=lambda x: (-x.severity.rank, x.file_path, x.line, x.rule_id),
-    )
+    enrich_findings_with_threat_intel(findings, offline=offline, warnings_out=scan_warnings)
+    sorted_findings = sorted(findings, key=finding_priority_key)
 
     return ScanReport(
         target_path=f"netscan://{target_spec} ({len(hosts)} host(s), {len(port_list)} port(s)/host)",

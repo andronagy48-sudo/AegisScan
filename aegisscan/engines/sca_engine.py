@@ -368,19 +368,28 @@ def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
     _, pkg_db = load_cve_database()
     key = (dep.ecosystem, norm_name)
 
-    # Combine built-in JSON CVE DB (155+ package advisories) with any inline fallback entries
-    entries: list[tuple[str | None, str, str, float, str]] = [
-        (a.introduced, a.fixed, a.cve, a.cvss, a.summary) for a in pkg_db.get(key, [])
-    ]
-    seen_cves = {e[2] for e in entries}
-    for fb in OFFLINE_ADVISORIES.get(key, []):
-        if fb[2] not in seen_cves:
-            entries.append(fb)
+    matched_entries: list[tuple[str, str, float | None, Severity, str]] = []
+    seen_cves: set[str] = set()
 
-    for intro, fixed_ver, cve_id, cvss, summary in entries:
-        if not is_version_affected(dep.version, intro, fixed_ver):
+    # 1. Match structured CVE database (schema v1 or v2 with multi-range / last_affected / exact versions)
+    for adv in pkg_db.get(key, []):
+        if adv.cve in seen_cves:
             continue
+        if adv.matches(dep.version):
+            seen_cves.add(adv.cve)
+            cvss_opt = adv.cvss if adv.cvss > 0 else None
+            sev = adv.severity if adv.severity is not None else severity_from_cvss(cvss_opt)
+            matched_entries.append((adv.fixed_for(dep.version), adv.cve, cvss_opt, sev, adv.summary))
 
+    # 2. Inline fallback entries if not already matched
+    for intro, fixed_ver, cve_id, cvss, summary in OFFLINE_ADVISORIES.get(key, []):
+        if cve_id in seen_cves:
+            continue
+        if is_version_affected(dep.version, intro, fixed_ver):
+            seen_cves.add(cve_id)
+            matched_entries.append((fixed_ver, cve_id, cvss, severity_from_cvss(cvss), summary))
+
+    for fixed_ver, cve_id, cvss_opt, sev, summary in matched_entries:
         if dep.operator == ">=":
             findings.append(
                 Finding(
@@ -395,7 +404,7 @@ def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
                     cwe="CWE-1395",
                     owasp="A06:2021-Vulnerable and Outdated Components",
                     cve=cve_id,
-                    cvss=cvss,
+                    cvss=cvss_opt,
                     snippet=f"{dep.name}>={dep.version}",
                 )
             )
@@ -404,7 +413,7 @@ def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
                 Finding(
                     rule_id="AEGIS-SCA-001",
                     title=f"Vulnerable dependency: {dep.name} {dep.version} ({cve_id})",
-                    severity=severity_from_cvss(cvss),
+                    severity=sev,
                     category=EngineCategory.SCA,
                     file_path=dep.file_path,
                     line=dep.line,
@@ -413,7 +422,7 @@ def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
                     cwe="CWE-1395",
                     owasp="A06:2021-Vulnerable and Outdated Components",
                     cve=cve_id,
-                    cvss=cvss,
+                    cvss=cvss_opt,
                     snippet=f"{dep.name} ({dep.version})",
                 )
             )

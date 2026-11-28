@@ -1,0 +1,71 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install AegisScan and comparison tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install bandit
+          sudo apt-get update
+          sudo apt-get install -y nmap
+
+      - name: Run SAST and Secrets benchmark
+        run: |
+          python benchmark/run_sast_benchmark.py \
+            --markdown benchmark/results/sast_results.md \
+            --json benchmark/results/sast_results.json
+
+      - name: Start pinned Docker benchmark services
+        run: |
+          docker compose -f benchmark/docker-compose.yml up -d --wait --wait-timeout 180
+
+      - name: Run Network fingerprint and CVE benchmark
+        run: |
+          python benchmark/run_network_benchmark.py \
+            --timeout 3.0 \
+            --markdown benchmark/results/network_results.md \
+            --json benchmark/results/network_results.json
+
+      - name: Tear down Docker benchmark services
+        if: always()
+        run: |
+          docker compose -f benchmark/docker-compose.yml down -v
+
+      - name: Publish results to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f benchmark/results/sast_results.md ]; then
+            cat benchmark/results/sast_results.md >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f benchmark/results/network_results.md ]; then
+            cat benchmark/results/network_results.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload benchmark results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmark/results/
+          if-no-files-found: warn

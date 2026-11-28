@@ -1,0 +1,74 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-8q59-q68h-6hv4",
+      "aliases": ["CVE-2020-14343", "PYSEC-2021-142"],
+      "summary": "Arbitrary code execution in PyYAML full_load",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "9.8"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "PyYAML",
+            "ecosystem": "PyPI"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {"introduced": "0"},
+                {"fixed": "5.4"}
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/yaml/pyyaml",
+              "events": [
+                {"introduced": "abc123"},
+                {"fixed": "def456"}
+              ]
+            }
+          ],
+          "versions": ["5.3", "5.3.1"]
+        },
+        {
+          "package": {
+            "name": "unrelated-pkg",
+            "ecosystem": "PyPI"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {"introduced": "0"},
+                {"fixed": "1.0"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GHSA-withdrawn-0001",
+      "withdrawn": "2024-01-01T00:00:00Z",
+      "aliases": ["CVE-2020-00000"],
+      "summary": "Withdrawn advisory should be ignored",
+      "affected": [
+        {
+          "package": {"name": "pyyaml", "ecosystem": "PyPI"},
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [{"introduced": "0"}, {"fixed": "5.0"}]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "next_page_token": "tok-page-2"
+}

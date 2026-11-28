@@ -1,4 +1,9 @@
-"""Hybrid CVE Intelligence Engine: Built-in JSON CVE Database + Live NIST NVD v2.0 CPE API + Disk Cache."""
+"""Hybrid CVE Intelligence Engine: bundled JSON CVE database + live NIST NVD v2.0 CPE API + disk cache.
+
+The bundled database ships in `aegisscan/data/cve_database.json`. Users can refresh it from the official
+sources (NIST NVD, OSV.dev, CISA KEV, FIRST EPSS) with `aegisscan update-db`, which writes to
+`~/.aegisscan/data/`. At load time the newest copy (by `generated_at`) wins.
+"""
 
 from __future__ import annotations
 
@@ -7,15 +12,17 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from aegisscan.models import Severity
-from aegisscan.versioning import is_version_affected
+from aegisscan.versioning import is_version_in_range, is_version_listed
 
-DATA_FILE = Path(__file__).resolve().parent / "data" / "cve_database.json"
+PACKAGE_DATA_DIR = Path(__file__).resolve().parent / "data"
+USER_DATA_DIR = Path.home() / ".aegisscan" / "data"
+DATA_FILE = PACKAGE_DATA_DIR / "cve_database.json"
 CACHE_FILE = Path.home() / ".aegisscan" / "nvd_cpe_cache.json"
 CACHE_TTL_SECONDS = 86400  # 24 hours
 
@@ -59,27 +66,78 @@ CPE_PRODUCT_MAP: dict[str, tuple[str, str, str]] = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class AffectedRange:
+    introduced: str | None = None
+    fixed: str | None = None
+    last_affected: str | None = None
+    introduced_exclusive: bool = False
+
+    def contains(self, version: str) -> bool:
+        return is_version_in_range(version, self.introduced, self.fixed, self.last_affected, self.introduced_exclusive)
+
+
+def _matches(version: str, ranges: tuple[AffectedRange, ...], versions: tuple[str, ...]) -> bool:
+    if versions and is_version_listed(version, list(versions)):
+        return True
+    return any(r.contains(version) for r in ranges)
+
+
+def _fix_label(ranges: tuple[AffectedRange, ...], version: str | None = None) -> str:
+    """Human-readable fixed version: the fix of the range containing `version`, else the highest fix."""
+    if version is not None:
+        for r in ranges:
+            if r.contains(version) and r.fixed:
+                return r.fixed
+    fixes = [r.fixed for r in ranges if r.fixed]
+    return fixes[-1] if fixes else "a vendor-patched release"
+
+
 @dataclass(slots=True)
 class ServiceAdvisory:
     product: str
-    introduced: str | None
-    fixed: str
     cve: str
     cvss: float
     severity: Severity
     title: str
     remediation: str
+    ranges: tuple[AffectedRange, ...] = ()
+    versions: tuple[str, ...] = ()
+    source: str = "curated"
+
+    @property
+    def fixed(self) -> str:
+        return _fix_label(self.ranges)
+
+    def fixed_for(self, version: str) -> str:
+        return _fix_label(self.ranges, version)
+
+    def matches(self, version: str) -> bool:
+        return _matches(version, self.ranges, self.versions)
 
 
 @dataclass(slots=True)
 class PackageAdvisory:
     ecosystem: str
     package: str
-    introduced: str | None
-    fixed: str
     cve: str
     cvss: float
     summary: str
+    ranges: tuple[AffectedRange, ...] = ()
+    versions: tuple[str, ...] = ()
+    severity: Severity | None = None
+    source: str = "curated"
+    aliases: tuple[str, ...] = field(default=())
+
+    @property
+    def fixed(self) -> str:
+        return _fix_label(self.ranges)
+
+    def fixed_for(self, version: str) -> str:
+        return _fix_label(self.ranges, version)
+
+    def matches(self, version: str) -> bool:
+        return _matches(version, self.ranges, self.versions)
 
 
 def severity_from_cvss(score: float | None) -> Severity:
@@ -94,46 +152,166 @@ def severity_from_cvss(score: float | None) -> Severity:
     return Severity.LOW
 
 
+def _opt_str(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _parse_ranges(item: dict[str, Any]) -> tuple[AffectedRange, ...]:
+    """Read schema v2 `ranges` or legacy v1 top-level `introduced` / `fixed` fields."""
+    raw_ranges = item.get("ranges")
+    out: list[AffectedRange] = []
+    if isinstance(raw_ranges, list):
+        for r in raw_ranges:
+            if not isinstance(r, dict):
+                continue
+            out.append(
+                AffectedRange(
+                    introduced=_opt_str(r.get("introduced")),
+                    fixed=_opt_str(r.get("fixed")),
+                    last_affected=_opt_str(r.get("last_affected")),
+                    introduced_exclusive=bool(r.get("introduced_exclusive", False)),
+                )
+            )
+    elif item.get("fixed") or item.get("last_affected"):
+        out.append(
+            AffectedRange(
+                introduced=_opt_str(item.get("introduced")),
+                fixed=_opt_str(item.get("fixed")),
+                last_affected=_opt_str(item.get("last_affected")),
+            )
+        )
+    return tuple(out)
+
+
+def _parse_severity(raw: Any, cvss: float | None) -> Severity:
+    sev_str = str(raw or "").upper()
+    if sev_str == "MODERATE":
+        sev_str = "MEDIUM"
+    return Severity(sev_str) if sev_str in Severity.__members__ else severity_from_cvss(cvss)
+
+
+def _opt_float(value: Any) -> float | None:
+    try:
+        return None if value is None else float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _default_service_remediation(product: str, cve: str, ranges: tuple[AffectedRange, ...]) -> str:
+    return (
+        f"1. Upgrade `{product}` to `{_fix_label(ranges)}` or newer (vendor or distribution security update) to remediate `{cve}`.\n"
+        f"2. Until patched, restrict network access to the service and review https://nvd.nist.gov/vuln/detail/{cve}."
+    )
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def resolve_data_file(name: str) -> Path:
+    """Return the newest available copy of a data file (user refresh in ~/.aegisscan/data vs bundled)."""
+    bundled = PACKAGE_DATA_DIR / name
+    user = USER_DATA_DIR / name
+    if not user.exists():
+        return bundled
+    if not bundled.exists():
+        return user
+    user_data = _read_json(user)
+    if user_data is None:
+        return bundled
+    bundled_data = _read_json(bundled) or {}
+    user_ts = str(user_data.get("generated_at") or "")
+    bundled_ts = str(bundled_data.get("generated_at") or "")
+    return user if user_ts and user_ts >= bundled_ts else bundled
+
+
+@lru_cache(maxsize=4)
+def _load_raw_database(custom_path: str | None = None) -> dict[str, Any]:
+    target = Path(custom_path) if custom_path else resolve_data_file("cve_database.json")
+    return json.loads(target.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
 @lru_cache(maxsize=4)
 def load_cve_database(custom_path: str | None = None) -> tuple[list[ServiceAdvisory], dict[tuple[str, str], list[PackageAdvisory]]]:
-    """Load the structured JSON CVE database into memory (cached)."""
-    target = Path(custom_path) if custom_path else DATA_FILE
-    raw = json.loads(target.read_text(encoding="utf-8"))
+    """Load the structured JSON CVE database (schema v1 or v2) into memory (cached)."""
+    raw = _load_raw_database(custom_path)
 
     services: list[ServiceAdvisory] = []
     for item in raw.get("network_services", []):
-        cvss = float(item["cvss"])
-        sev_str = str(item.get("severity", "")).upper()
-        sev = Severity(sev_str) if sev_str in Severity.__members__ else severity_from_cvss(cvss)
+        if not isinstance(item, dict) or not item.get("cve") or not item.get("product"):
+            continue
+        cvss = _opt_float(item.get("cvss"))
+        ranges = _parse_ranges(item)
+        versions = tuple(str(v) for v in item.get("versions", []) if v)
+        if not ranges and not versions:
+            continue
+        product = str(item["product"])
+        cve = str(item["cve"])
         services.append(
             ServiceAdvisory(
-                product=str(item["product"]),
-                introduced=str(item["introduced"]) if item.get("introduced") else None,
-                fixed=str(item["fixed"]),
-                cve=str(item["cve"]),
-                cvss=cvss,
-                severity=sev,
-                title=str(item["title"]),
-                remediation=str(item["remediation"]),
+                product=product,
+                cve=cve,
+                cvss=cvss if cvss is not None else 0.0,
+                severity=_parse_severity(item.get("severity"), cvss),
+                title=str(item.get("title") or f"{product} vulnerability {cve}"),
+                remediation=str(item.get("remediation") or _default_service_remediation(product, cve, ranges)),
+                ranges=ranges,
+                versions=versions,
+                source=str(item.get("source") or "curated"),
             )
         )
 
     packages: dict[tuple[str, str], list[PackageAdvisory]] = {}
     for item in raw.get("packages", []):
+        if not isinstance(item, dict) or not item.get("package") or not item.get("ecosystem"):
+            continue
         eco = str(item["ecosystem"])
         pkg = str(item["package"]).lower()
+        cvss = _opt_float(item.get("cvss"))
+        ranges = _parse_ranges(item)
+        versions = tuple(str(v) for v in item.get("versions", []) if v)
+        if not ranges and not versions:
+            continue
+        cve = str(item.get("cve") or item.get("osv_id") or "")
         adv = PackageAdvisory(
             ecosystem=eco,
             package=pkg,
-            introduced=str(item["introduced"]) if item.get("introduced") else None,
-            fixed=str(item["fixed"]),
-            cve=str(item["cve"]),
-            cvss=float(item["cvss"]),
-            summary=str(item["summary"]),
+            cve=cve,
+            cvss=cvss if cvss is not None else 0.0,
+            summary=str(item.get("summary") or f"Known vulnerability {cve} in {pkg}."),
+            ranges=ranges,
+            versions=versions,
+            severity=_parse_severity(item.get("severity"), cvss) if (item.get("severity") or cvss is not None) else None,
+            source=str(item.get("source") or "curated"),
+            aliases=tuple(str(a) for a in item.get("aliases", []) if a),
         )
         packages.setdefault((eco, pkg), []).append(adv)
 
     return services, packages
+
+
+def clear_caches() -> None:
+    """Drop in-memory database caches (call after `aegisscan update-db`)."""
+    _load_raw_database.cache_clear()
+    load_cve_database.cache_clear()
+
+
+def get_database_metadata(custom_path: str | None = None) -> dict[str, str]:
+    raw = _load_raw_database(custom_path)
+    provenance = str(raw.get("provenance") or "curated")
+    return {
+        "schema_version": str(raw.get("schema_version") or "1"),
+        "generated_at": str(raw.get("generated_at") or ""),
+        "provenance": provenance,
+        "path": str(Path(custom_path) if custom_path else resolve_data_file("cve_database.json")),
+    }
 
 
 def get_database_stats(custom_path: str | None = None) -> dict[str, int]:
@@ -160,10 +338,9 @@ def match_offline_service_cves(product: str, version: str) -> list[ServiceAdviso
     matched: list[ServiceAdvisory] = []
     seen: set[str] = set()
     for adv in services:
-        if adv.product.lower() == prod_low and is_version_affected(version, adv.introduced, adv.fixed):
-            if adv.cve not in seen:
-                seen.add(adv.cve)
-                matched.append(adv)
+        if adv.product.lower() == prod_low and adv.cve not in seen and adv.matches(version):
+            seen.add(adv.cve)
+            matched.append(adv)
     return matched
 
 
@@ -192,7 +369,7 @@ def query_nvd_cpe_live(
     timeout: float = 4.5,
     warnings_out: list[str] | None = None,
 ) -> list[ServiceAdvisory]:
-    """Query the live NIST NVD REST API v2.0 (250,000+ CVEs) by CPE 2.3 for `(product, version)`."""
+    """Query the live NIST NVD REST API v2.0 by exact CPE 2.3 name for `(product, version)`."""
     if not product or not version:
         return []
 
@@ -212,9 +389,9 @@ def query_nvd_cpe_live(
     else:
         url = (
             "https://services.nvd.nist.gov/rest/json/cves/2.0?"
-            + urllib.parse.urlencode({"cpeName": cpe_uri, "resultsPerPage": 25})
+            + urllib.parse.urlencode({"cpeName": cpe_uri, "resultsPerPage": 50})
         )
-        req = urllib.request.Request(url, headers={"User-Agent": "AegisScan-CVE-Engine/1.1"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AegisScan-CVE-Engine/1.2"})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
@@ -232,7 +409,7 @@ def query_nvd_cpe_live(
         for vuln_wrap in payload.get("vulnerabilities", []):
             cve_obj = vuln_wrap.get("cve", {}) if isinstance(vuln_wrap, dict) else {}
             cve_id = str(cve_obj.get("id", ""))
-            if not cve_id.startswith("CVE-"):
+            if not cve_id.startswith("CVE-") or str(cve_obj.get("vulnStatus", "")).lower() == "rejected":
                 continue
 
             desc_list = cve_obj.get("descriptions", [])
@@ -241,10 +418,10 @@ def query_nvd_cpe_live(
                 f"NIST NVD vulnerability {cve_id} affecting {product} {version}.",
             )
 
-            cvss_val = 7.5
+            cvss_val: float | None = None
             metrics = cve_obj.get("metrics", {})
             if isinstance(metrics, dict):
-                for metric_key in ("cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
+                for metric_key in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
                     m_list = metrics.get(metric_key)
                     if isinstance(m_list, list) and m_list and isinstance(m_list[0], dict):
                         cvss_data = m_list[0].get("cvssData", {})
@@ -258,25 +435,24 @@ def query_nvd_cpe_live(
         _write_nvd_cache(cache)
 
     advisories: list[ServiceAdvisory] = []
-    for it in raw_items[:12]:
+    for it in raw_items[:25]:
         if not isinstance(it, dict):
             continue
-        score = float(it.get("cvss", 7.5))
+        score = _opt_float(it.get("cvss"))
         cve_id = str(it.get("cve", ""))
         desc = str(it.get("desc", ""))
         advisories.append(
             ServiceAdvisory(
                 product=product,
-                introduced=None,
-                fixed="latest-patched",
                 cve=cve_id,
-                cvss=score,
+                cvss=score if score is not None else 0.0,
                 severity=severity_from_cvss(score),
                 title=f"{product} {version} affected by {cve_id} (NIST NVD): {desc[:95]}",
                 remediation=(
                     f"1. Upgrade `{product}` from `{version}` to the latest vendor-patched release addressing `{cve_id}`.\n"
                     f"2. Review official advisory details at https://nvd.nist.gov/vuln/detail/{cve_id} and restrict network access."
                 ),
+                source="nvd-live",
             )
         )
     return advisories

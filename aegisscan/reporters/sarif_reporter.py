@@ -18,6 +18,8 @@ def to_sarif_json(report: ScanReport) -> str:
             tags = ["security", f.category.value.lower()]
             if f.cwe:
                 tags.append(f"external/cwe/{f.cwe.lower()}")
+            if f.kev:
+                tags.append("cisa-kev")
             rules_map[f.rule_id] = {
                 "id": f.rule_id,
                 "name": f.title,
@@ -28,21 +30,34 @@ def to_sarif_json(report: ScanReport) -> str:
                 "properties": {"tags": tags, "security-severity": _sarif_score(f.severity.value, f.cvss)},
             }
 
-        results.append(
-            {
-                "ruleId": f.rule_id,
-                "level": f.severity.sarif_level,
-                "message": {"text": f"{f.title}. {f.description} Fix: {f.remediation}"},
-                "locations": [
-                    {
-                        "physicalLocation": {
-                            "artifactLocation": {"uri": f.file_path},
-                            "region": {"startLine": max(1, f.line), "startColumn": max(1, f.column)},
-                        }
+        res_props: dict[str, Any] = {}
+        if f.kev:
+            res_props["kev"] = True
+            if f.kev_date_added:
+                res_props["kev_date_added"] = f.kev_date_added
+            if f.kev_ransomware:
+                res_props["kev_ransomware"] = f.kev_ransomware
+        if f.epss is not None:
+            res_props["epss"] = f.epss
+            if f.epss_percentile is not None:
+                res_props["epss_percentile"] = f.epss_percentile
+
+        result_obj: dict[str, Any] = {
+            "ruleId": f.rule_id,
+            "level": f.severity.sarif_level,
+            "message": {"text": f"{f.title}. {f.description} Fix: {f.remediation}"},
+            "locations": [
+                {
+                    "physicalLocation": {
+                        "artifactLocation": {"uri": f.file_path},
+                        "region": {"startLine": max(1, f.line), "startColumn": max(1, f.column)},
                     }
-                ],
-            }
-        )
+                }
+            ],
+        }
+        if res_props:
+            result_obj["properties"] = res_props
+        results.append(result_obj)
 
     sarif_doc = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",

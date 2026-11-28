@@ -254,7 +254,7 @@ def test_netscan_target_ports_mac_and_os_helpers() -> None:
     assert parse_ports("21,22,80-82") == [21, 22, 80, 81, 82]
 
     with pytest.raises(ValueError):
-        parse_network_targets("10.0.0.0/16")
+        parse_network_targets("10.0.0.0/15")
     with pytest.raises(ValueError):
         parse_ports("90000")
 

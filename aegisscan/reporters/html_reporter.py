@@ -152,8 +152,9 @@ def to_html_dashboard(report: ScanReport) -> str:
       <div class="kpi"><div class="num" style="color:var(--high)">{counts['HIGH']}</div><div class="lbl">High</div></div>
       <div class="kpi"><div class="num" style="color:var(--med)">{counts['MEDIUM']}</div><div class="lbl">Medium</div></div>
       <div class="kpi"><div class="num" style="color:var(--low)">{counts['LOW']}</div><div class="lbl">Low</div></div>
-      <div class="kpi"><div class="num" style="font-size:20px">{cats['SAST']}/{cats['SECRETS']}/{cats['SCA']}/{cats['CONFIG']}</div><div class="lbl">SAST / SEC / SCA / CFG</div></div>
-      <div class="kpi"><div class="num" style="font-size:20px">{cats['PCAP']}/{cats['NETWORK']}/{cats['WEB']}</div><div class="lbl">PCAP / HOST / WEB</div></div>
+      <div class="kpi"><div class="num" style="color:#f43f5e">{report.kev_count}</div><div class="lbl">CISA KEV</div></div>
+      <div class="kpi"><div class="num" style="font-size:18px">{cats['SAST']}/{cats['SECRETS']}/{cats['SCA']}/{cats['CONFIG']}/{cats['CICD']}</div><div class="lbl">SAST/SEC/SCA/CFG/CICD</div></div>
+      <div class="kpi"><div class="num" style="font-size:18px">{cats['PCAP']}/{cats['NETWORK']}/{cats['WEB']}</div><div class="lbl">PCAP / HOST / WEB</div></div>
     </section>
 
     {hosts_html}
@@ -161,6 +162,7 @@ def to_html_dashboard(report: ScanReport) -> str:
     <section class="card controls">
       <div class="pills" id="sev-pills">
         <button class="pill active" data-sev="ALL">All ({len(report.findings)})</button>
+        <button class="pill" data-sev="KEV">CISA KEV ({report.kev_count})</button>
         <button class="pill" data-sev="CRITICAL">Critical ({counts['CRITICAL']})</button>
         <button class="pill" data-sev="HIGH">High ({counts['HIGH']})</button>
         <button class="pill" data-sev="MEDIUM">Medium ({counts['MEDIUM']})</button>
@@ -182,7 +184,8 @@ def to_html_dashboard(report: ScanReport) -> str:
     function render() {{
       const list = document.getElementById("list");
       const filtered = DATA.filter(f => {{
-        if (activeSev !== "ALL" && f.severity !== activeSev) return false;
+        if (activeSev === "KEV" && !f.kev) return false;
+        if (activeSev !== "ALL" && activeSev !== "KEV" && f.severity !== activeSev) return false;
         if (!query) return true;
         const hay = `${{f.rule_id}} ${{f.title}} ${{f.file_path}} ${{f.cwe}} ${{f.cve}} ${{f.category}}`.toLowerCase();
         return hay.includes(query);
@@ -198,11 +201,13 @@ def to_html_dashboard(report: ScanReport) -> str:
           <div class="f-head">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="sev ${{esc(f.severity)}}">${{esc(f.severity)}}</span>
+              ${{f.kev ? `<span class="sev CRITICAL">CISA KEV</span>` : ""}}
               <strong style="font-size:15px;">${{esc(f.title)}}</strong>
               <span class="tag">${{esc(f.rule_id)}}</span>
               <span class="tag">${{esc(f.category)}}</span>
               ${{f.cwe ? `<span class="tag">${{esc(f.cwe)}}</span>` : ""}}
               ${{f.cve ? `<span class="tag" style="color:#fca5a5;">${{esc(f.cve)}}</span>` : ""}}
+              ${{typeof f.epss === "number" ? `<span class="tag" style="color:#fde047;">EPSS ${{(f.epss * 100).toFixed(1)}}%</span>` : ""}}
             </div>
             <code class="tag">${{esc(f.file_path)}}:${{f.line}}</code>
           </div>

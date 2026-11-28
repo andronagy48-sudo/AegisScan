@@ -1,0 +1,5 @@
+# ruff: noqa
+# EXPECT: CWE-798
+_PART_A = "AKIA1A2B"
+_PART_B = "3C4D5E6F7G8H"
+AWS_KEY = _PART_A + _PART_B

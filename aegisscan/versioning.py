@@ -82,3 +82,48 @@ def is_version_affected(version: str, introduced: str | None, fixed: str) -> boo
         if ik is not None and vk < ik:
             return False
     return vk < fk
+
+
+def is_version_in_range(
+    version: str,
+    introduced: str | None = None,
+    fixed: str | None = None,
+    last_affected: str | None = None,
+    introduced_exclusive: bool = False,
+) -> bool:
+    """Return True if `version` falls inside an OSV/NVD-style affected range.
+
+    - `introduced`: lower bound, inclusive unless `introduced_exclusive` (NVD versionStartExcluding).
+    - `fixed`: exclusive upper bound (NVD versionEndExcluding / OSV fixed).
+    - `last_affected`: inclusive upper bound (NVD versionEndIncluding / OSV last_affected).
+    A range with a lower bound only means "affected from `introduced` onward" (no fix released yet).
+    A range with no bounds at all never matches, to avoid flagging every version.
+    """
+    if introduced is None and fixed is None and last_affected is None:
+        return False
+    vk = parse_version_key(version)
+    if vk is None:
+        return False
+    if introduced is not None:
+        ik = parse_version_key(introduced)
+        if ik is None:
+            return False
+        if vk < ik or (introduced_exclusive and vk == ik):
+            return False
+    if fixed is not None:
+        fk = parse_version_key(fixed)
+        if fk is None or vk >= fk:
+            return False
+    if last_affected is not None:
+        lk = parse_version_key(last_affected)
+        if lk is None or vk > lk:
+            return False
+    return True
+
+
+def is_version_listed(version: str, versions: list[str]) -> bool:
+    """Return True if `version` equals one of the exact affected `versions` (normalized comparison)."""
+    vk = parse_version_key(version)
+    if vk is None:
+        return False
+    return any(parse_version_key(v) == vk for v in versions)

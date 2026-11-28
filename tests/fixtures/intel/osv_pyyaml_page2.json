@@ -1,0 +1,55 @@
+{
+  "vulns": [
+    {
+      "id": "PYSEC-2024-9001",
+      "aliases": [],
+      "details": "Exact version only advisory in PyYAML. More details follow.",
+      "database_specific": {"severity": "MODERATE"},
+      "affected": [
+        {
+          "package": {"name": "pyyaml", "ecosystem": "PyPI"},
+          "versions": ["6.0.0", "6.0.1"]
+        }
+      ]
+    },
+    {
+      "id": "PYSEC-2024-9002",
+      "aliases": ["CVE-2024-99002"],
+      "summary": "Unfixed vulnerability introduced in 6.0",
+      "database_specific": {"severity": "HIGH"},
+      "affected": [
+        {
+          "package": {"name": "pyyaml", "ecosystem": "PyPI"},
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {"introduced": "5.1"},
+                {"last_affected": "5.3.1"},
+                {"introduced": "6.0"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PYSEC-2024-9003",
+      "aliases": ["CVE-2024-99003"],
+      "summary": "Unbounded introduced=0 without fix should be dropped",
+      "affected": [
+        {
+          "package": {"name": "pyyaml", "ecosystem": "PyPI"},
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {"introduced": "0"}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

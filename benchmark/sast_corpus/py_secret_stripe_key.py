@@ -1,0 +1,3 @@
+# ruff: noqa
+# EXPECT: CWE-798
+JWT_SECRET = "9xK2mP7vQ4wR8nB3cT6yH1jF5dL0sA9z"

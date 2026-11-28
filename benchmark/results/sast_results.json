@@ -1,0 +1,568 @@
+{
+  "generated_at": "2026-11-28T16:30:39Z",
+  "corpus": {
+    "total_files": 61,
+    "python_files": 48,
+    "js_ts_files": 13
+  },
+  "aegisscan_all": {
+    "tool": "AegisScan (All)",
+    "files_evaluated": 61,
+    "overall": {
+      "tp": 31,
+      "fp": 3,
+      "fn": 7,
+      "precision": 0.9118,
+      "recall": 0.8158,
+      "f1": 0.8611
+    },
+    "per_cwe": {
+      "CWE-295": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-327": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-330": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "CWE-377": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-489": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-502": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-78": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.8571,
+        "recall": 0.8571,
+        "f1": 0.8571
+      },
+      "CWE-79": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571
+      },
+      "CWE-798": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571
+      },
+      "CWE-89": {
+        "tp": 5,
+        "fp": 1,
+        "fn": 2,
+        "precision": 0.8333,
+        "recall": 0.7143,
+        "f1": 0.7692
+      },
+      "CWE-95": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889
+      }
+    },
+    "misses": [
+      {
+        "file": "py_cmdi_hard_aliased_import.py",
+        "expected_cwe": "CWE-78",
+        "missed_count": 1
+      },
+      {
+        "file": "py_eval_hard_builtin_alias.py",
+        "expected_cwe": "CWE-95",
+        "missed_count": 1
+      },
+      {
+        "file": "py_random_reset_code_insecure.py",
+        "expected_cwe": "CWE-330",
+        "missed_count": 1
+      },
+      {
+        "file": "py_random_token_insecure.py",
+        "expected_cwe": "CWE-330",
+        "missed_count": 1
+      },
+      {
+        "file": "py_secret_hard_split_concat.py",
+        "expected_cwe": "CWE-798",
+        "missed_count": 1
+      },
+      {
+        "file": "py_sqli_hard_dict_taint.py",
+        "expected_cwe": "CWE-89",
+        "missed_count": 1
+      },
+      {
+        "file": "py_sqli_hard_interprocedural.py",
+        "expected_cwe": "CWE-89",
+        "missed_count": 1
+      }
+    ],
+    "false_positives": [
+      {
+        "file": "js_xss_hard_dompurify_safe.js",
+        "cwe": "CWE-79",
+        "rule_id": "AEGIS-SAST-101",
+        "line": 3,
+        "snippet": "el.innerHTML = DOMPurify.sanitize(userHtml);"
+      },
+      {
+        "file": "py_cmdi_hard_shlex_quote_safe.py",
+        "cwe": "CWE-78",
+        "rule_id": "AEGIS-SAST-003",
+        "line": 8,
+        "snippet": "subprocess.run(f\"echo {shlex.quote(message)}\", shell=True, check=True)"
+      },
+      {
+        "file": "py_sqli_hard_sanitizer_safe.py",
+        "cwe": "CWE-89",
+        "rule_id": "AEGIS-SAST-006",
+        "line": 12,
+        "snippet": "cur.execute(f\"SELECT id, username FROM users ORDER BY {sort_col}\")"
+      }
+    ]
+  },
+  "aegisscan_python": {
+    "tool": "AegisScan (Python)",
+    "files_evaluated": 48,
+    "overall": {
+      "tp": 24,
+      "fp": 2,
+      "fn": 7,
+      "precision": 0.9231,
+      "recall": 0.7742,
+      "f1": 0.8421
+    },
+    "per_cwe": {
+      "CWE-295": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-327": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-330": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "CWE-377": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-489": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-502": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-78": {
+        "tp": 5,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.8333,
+        "recall": 0.8333,
+        "f1": 0.8333
+      },
+      "CWE-798": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571
+      },
+      "CWE-89": {
+        "tp": 5,
+        "fp": 1,
+        "fn": 2,
+        "precision": 0.8333,
+        "recall": 0.7143,
+        "f1": 0.7692
+      },
+      "CWE-95": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8
+      }
+    },
+    "misses": [
+      {
+        "file": "py_cmdi_hard_aliased_import.py",
+        "expected_cwe": "CWE-78",
+        "missed_count": 1
+      },
+      {
+        "file": "py_eval_hard_builtin_alias.py",
+        "expected_cwe": "CWE-95",
+        "missed_count": 1
+      },
+      {
+        "file": "py_random_reset_code_insecure.py",
+        "expected_cwe": "CWE-330",
+        "missed_count": 1
+      },
+      {
+        "file": "py_random_token_insecure.py",
+        "expected_cwe": "CWE-330",
+        "missed_count": 1
+      },
+      {
+        "file": "py_secret_hard_split_concat.py",
+        "expected_cwe": "CWE-798",
+        "missed_count": 1
+      },
+      {
+        "file": "py_sqli_hard_dict_taint.py",
+        "expected_cwe": "CWE-89",
+        "missed_count": 1
+      },
+      {
+        "file": "py_sqli_hard_interprocedural.py",
+        "expected_cwe": "CWE-89",
+        "missed_count": 1
+      }
+    ],
+    "false_positives": [
+      {
+        "file": "py_cmdi_hard_shlex_quote_safe.py",
+        "cwe": "CWE-78",
+        "rule_id": "AEGIS-SAST-003",
+        "line": 8,
+        "snippet": "subprocess.run(f\"echo {shlex.quote(message)}\", shell=True, check=True)"
+      },
+      {
+        "file": "py_sqli_hard_sanitizer_safe.py",
+        "cwe": "CWE-89",
+        "rule_id": "AEGIS-SAST-006",
+        "line": 12,
+        "snippet": "cur.execute(f\"SELECT id, username FROM users ORDER BY {sort_col}\")"
+      }
+    ]
+  },
+  "bandit_python": {
+    "tool": "Bandit (Python)",
+    "files_evaluated": 48,
+    "overall": {
+      "tp": 26,
+      "fp": 17,
+      "fn": 5,
+      "precision": 0.6047,
+      "recall": 0.8387,
+      "f1": 0.7027
+    },
+    "per_cwe": {
+      "CWE-295": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-327": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8
+      },
+      "CWE-330": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-377": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CWE-489": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "CWE-502": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571
+      },
+      "CWE-605": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "CWE-78": {
+        "tp": 6,
+        "fp": 12,
+        "fn": 0,
+        "precision": 0.3333,
+        "recall": 1.0,
+        "f1": 0.5
+      },
+      "CWE-798": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667
+      },
+      "CWE-89": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.8571,
+        "recall": 0.8571,
+        "f1": 0.8571
+      },
+      "CWE-95": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.6667,
+        "recall": 0.6667,
+        "f1": 0.6667
+      }
+    },
+    "misses": [
+      {
+        "file": "py_eval_hard_builtin_alias.py",
+        "expected_cwe": "CWE-95",
+        "missed_count": 1
+      },
+      {
+        "file": "py_flask_debug_true.py",
+        "expected_cwe": "CWE-489",
+        "missed_count": 1
+      },
+      {
+        "file": "py_secret_aws_key.py",
+        "expected_cwe": "CWE-798",
+        "missed_count": 1
+      },
+      {
+        "file": "py_secret_hard_split_concat.py",
+        "expected_cwe": "CWE-798",
+        "missed_count": 1
+      },
+      {
+        "file": "py_sqli_augassign.py",
+        "expected_cwe": "CWE-89",
+        "missed_count": 1
+      }
+    ],
+    "false_positives": [
+      {
+        "file": "py_cmdi_hard_interprocedural.py",
+        "cwe": "CWE-78",
+        "rule_id": "B602",
+        "line": 11,
+        "snippet": "subprocess call with shell=True identified, security issue."
+      },
+      {
+        "file": "py_cmdi_hard_shlex_quote_safe.py",
+        "cwe": "CWE-78",
+        "rule_id": "B404",
+        "line": 4,
+        "snippet": "Consider possible security implications associated with the subprocess module."
+      },
+      {
+        "file": "py_cmdi_hard_shlex_quote_safe.py",
+        "cwe": "CWE-78",
+        "rule_id": "B602",
+        "line": 8,
+        "snippet": "subprocess call with shell=True identified, security issue."
+      },
+      {
+        "file": "py_cmdi_safe_constant.py",
+        "cwe": "CWE-78",
+        "rule_id": "B404",
+        "line": 4,
+        "snippet": "Consider possible security implications associated with the subprocess module."
+      },
+      {
+        "file": "py_cmdi_safe_constant.py",
+        "cwe": "CWE-78",
+        "rule_id": "B605",
+        "line": 8,
+        "snippet": "Starting a process with a shell: Seems safe, but may be changed in the future, consider rewriting without shell"
+      },
+      {
+        "file": "py_cmdi_safe_constant.py",
+        "cwe": "CWE-78",
+        "rule_id": "B607",
+        "line": 8,
+        "snippet": "Starting a process with a partial executable path"
+      },
+      {
+        "file": "py_cmdi_safe_constant.py",
+        "cwe": "CWE-78",
+        "rule_id": "B607",
+        "line": 9,
+        "snippet": "Starting a process with a partial executable path"
+      },
+      {
+        "file": "py_cmdi_safe_constant.py",
+        "cwe": "CWE-78",
+        "rule_id": "B602",
+        "line": 9,
+        "snippet": "subprocess call with shell=True seems safe, but may be changed in the future, consider rewriting without shell"
+      },
+      {
+        "file": "py_cmdi_safe_list_args.py",
+        "cwe": "CWE-78",
+        "rule_id": "B404",
+        "line": 3,
+        "snippet": "Consider possible security implications associated with the subprocess module."
+      },
+      {
+        "file": "py_cmdi_safe_list_args.py",
+        "cwe": "CWE-78",
+        "rule_id": "B607",
+        "line": 7,
+        "snippet": "Starting a process with a partial executable path"
+      },
+      {
+        "file": "py_cmdi_safe_list_args.py",
+        "cwe": "CWE-78",
+        "rule_id": "B603",
+        "line": 7,
+        "snippet": "subprocess call - check for execution of untrusted input."
+      },
+      {
+        "file": "py_cmdi_subprocess_shell_true.py",
+        "cwe": "CWE-78",
+        "rule_id": "B602",
+        "line": 7,
+        "snippet": "subprocess call with shell=True identified, security issue."
+      },
+      {
+        "file": "py_deser_pickle_loads.py",
+        "cwe": "CWE-502",
+        "rule_id": "B301",
+        "line": 7,
+        "snippet": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue."
+      },
+      {
+        "file": "py_eval_safe_constant.py",
+        "cwe": "CWE-95",
+        "rule_id": "B307",
+        "line": 6,
+        "snippet": "Use of possibly insecure function - consider using safer ast.literal_eval."
+      },
+      {
+        "file": "py_flask_debug_true.py",
+        "cwe": "CWE-605",
+        "rule_id": "B104",
+        "line": 6,
+        "snippet": "Possible binding to all interfaces."
+      },
+      {
+        "file": "py_hash_md5_safe_cache_key.py",
+        "cwe": "CWE-327",
+        "rule_id": "B324",
+        "line": 7,
+        "snippet": "Use of weak MD5 hash for security. Consider usedforsecurity=False"
+      },
+      {
+        "file": "py_sqli_hard_sanitizer_safe.py",
+        "cwe": "CWE-89",
+        "rule_id": "B608",
+        "line": 12,
+        "snippet": "Possible SQL injection vector through string-based query construction."
+      }
+    ]
+  },
+  "bandit_version": "1.9.4"
+}

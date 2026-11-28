@@ -1,0 +1,69 @@
+{
+  "host": "127.0.0.1",
+  "targets": [
+    {
+      "port": 18080,
+      "image": "httpd:2.4.49",
+      "expected_service": "http",
+      "expected_product": "Apache httpd",
+      "expected_version": "2.4.49",
+      "must_detect_cves": [
+        "CVE-2021-41773",
+        "CVE-2021-44790",
+        "CVE-2022-22720"
+      ],
+      "notes": "Apache httpd 2.4.49 advertises Server: Apache/2.4.49 (Unix) on HTTP HEAD; vulnerable to path traversal/RCE (CVE-2021-41773)."
+    },
+    {
+      "port": 18081,
+      "image": "nginx:1.20.0",
+      "expected_service": "http",
+      "expected_product": "nginx",
+      "expected_version": "1.20.0",
+      "must_detect_cves": [
+        "CVE-2021-23017",
+        "CVE-2022-41741",
+        "CVE-2023-44487"
+      ],
+      "notes": "nginx 1.20.0 advertises Server: nginx/1.20.0 by default (server_tokens on)."
+    },
+    {
+      "port": 13306,
+      "image": "mysql:5.7.30",
+      "expected_service": "mysql",
+      "expected_product": "MySQL",
+      "expected_version": "5.7.30",
+      "must_detect_cves": [
+        "CVE-2023-22084"
+      ],
+      "notes": "MySQL 5.7.30 sends a server-first greeting packet containing the version string and auth plugin name."
+    },
+    {
+      "port": 16379,
+      "image": "redis:6.2.6",
+      "expected_service": "redis",
+      "expected_product": "Redis",
+      "expected_version": null,
+      "must_detect_cves": [],
+      "notes": "Redis does not advertise its version in an unauthenticated greeting or HTTP error reply; version extraction requires a Redis-specific INFO probe."
+    },
+    {
+      "port": 15432,
+      "image": "postgres:13.4",
+      "expected_service": "postgresql",
+      "expected_product": "PostgreSQL",
+      "expected_version": null,
+      "must_detect_cves": [],
+      "notes": "PostgreSQL does not advertise its server version over TCP prior to startup/authentication; tests honest handling of silent binary protocols on non-default ports."
+    },
+    {
+      "port": 18082,
+      "image": "tomcat:9.0.50",
+      "expected_service": "http",
+      "expected_product": "Apache Tomcat",
+      "expected_version": null,
+      "must_detect_cves": [],
+      "notes": "Default Tomcat 9.0.50 omits the Server header on HTTP HEAD / responses; tests whether the scanner can identify Tomcat without a Server banner."
+    }
+  ]
+}

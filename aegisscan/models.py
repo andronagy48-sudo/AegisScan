@@ -42,6 +42,7 @@ class EngineCategory(StrEnum):
     PCAP = "PCAP"
     NETWORK = "NETWORK"
     WEB = "WEB"
+    CICD = "CICD"
 
 
 @dataclass(slots=True)
@@ -61,9 +62,19 @@ class Finding:
     snippet: str = ""
     column: int = 1
     confidence: str = "HIGH"
+    kev: bool = False
+    kev_date_added: str = ""
+    kev_ransomware: str = ""
+    epss: float | None = None
+    epss_percentile: float | None = None
 
     def fingerprint(self) -> str:
         return f"{self.rule_id}:{self.file_path}:{self.line}:{self.cve}"
+
+    def baseline_key(self) -> str:
+        """Stable identity across line-number shifts for `--baseline` diffing."""
+        norm_snippet = " ".join(self.snippet.split())[:160]
+        return f"{self.rule_id}|{self.file_path}|{self.cve}|{norm_snippet}"
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -82,6 +93,12 @@ class ScanReport:
     engines_enabled: list[str] = field(default_factory=list)
     host_profiles: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    suppressed_count: int = 0
+    baseline_filtered_count: int = 0
+
+    @property
+    def kev_count(self) -> int:
+        return sum(1 for f in self.findings if f.kev)
 
     @property
     def counts_by_severity(self) -> dict[str, int]:
@@ -135,6 +152,9 @@ class ScanReport:
             "grade": self.grade,
             "summary": {
                 "total": len(self.findings),
+                "kev_count": self.kev_count,
+                "suppressed_count": self.suppressed_count,
+                "baseline_filtered_count": self.baseline_filtered_count,
                 "by_severity": self.counts_by_severity,
                 "by_category": self.counts_by_category,
             },

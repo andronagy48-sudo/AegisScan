@@ -35,8 +35,14 @@ def to_markdown_report(report: ScanReport) -> str:
         f"- **{unit_label}:** `{report.files_scanned}` in `{report.duration_seconds:.2f}s`",
         f"- **Security Score:** **{report.security_score}/100 (Grade {report.grade})**",
         f"- **Engines:** `{', '.join(report.engines_enabled)}`",
-        "",
     ]
+    if report.kev_count:
+        lines.append(f"- **CISA KEV (Actively Exploited):** `{report.kev_count}`")
+    if report.suppressed_count:
+        lines.append(f"- **Inline Suppressed:** `{report.suppressed_count}`")
+    if report.baseline_filtered_count:
+        lines.append(f"- **Baseline Filtered (Pre-existing):** `{report.baseline_filtered_count}`")
+    lines.append("")
 
     if report.warnings:
         lines.extend(["## Scan Warnings", ""])
@@ -76,10 +82,16 @@ def to_markdown_report(report: ScanReport) -> str:
         return "\n".join(lines) + "\n"
 
     for idx, f in enumerate(report.findings, start=1):
-        meta = " | ".join(x for x in (f.category.value, f.cwe, f.cve, f.owasp) if x)
+        meta_parts = [x for x in (f.category.value, f.cwe, f.cve, f.owasp) if x]
+        if f.kev:
+            meta_parts.append("CISA KEV (Actively Exploited)")
+        if f.epss is not None:
+            meta_parts.append(f"EPSS {f.epss * 100:.1f}%")
+        meta = " | ".join(meta_parts)
+        kev_prefix = "[CISA KEV] " if f.kev else ""
         lines.extend(
             [
-                f"### {idx}. [{f.severity.value}] {f.title} (`{f.rule_id}`)",
+                f"### {idx}. {kev_prefix}[{f.severity.value}] {f.title} (`{f.rule_id}`)",
                 f"- **Location:** `{f.file_path}:{f.line}`",
                 f"- **Classification:** {meta}",
                 f"- **Description:** {f.description}",
@@ -118,6 +130,17 @@ def format_terminal_summary(report: ScanReport, color: bool = True) -> str:
         ),
         "======================================================================",
     ]
+
+    if report.kev_count or report.suppressed_count or report.baseline_filtered_count:
+        extra_bits: list[str] = []
+        if report.kev_count:
+            extra_bits.append(f"{c('CRITICAL')}CISA KEV: {report.kev_count}{c('RESET')}")
+        if report.suppressed_count:
+            extra_bits.append(f"Suppressed: {report.suppressed_count}")
+        if report.baseline_filtered_count:
+            extra_bits.append(f"Baseline Filtered: {report.baseline_filtered_count}")
+        out.append("  " + "  |  ".join(extra_bits))
+        out.append("----------------------------------------------------------------------")
 
     if report.warnings:
         for w in report.warnings:
@@ -160,8 +183,10 @@ def format_terminal_summary(report: ScanReport, color: bool = True) -> str:
     for f in report.findings:
         sev_col = c(f.severity.value)
         ref = f" [{f.cve or f.cwe}]" if (f.cve or f.cwe) else ""
+        kev_tag = f" {c('CRITICAL')}[CISA KEV]{c('RESET')}" if f.kev else ""
+        epss_tag = f" {c('MEDIUM')}[EPSS {f.epss * 100:.1f}%]{c('RESET')}" if f.epss is not None else ""
         out.append(
-            f"  {sev_col}[{f.severity.value:<8}]{c('RESET')} {c('BOLD')}{f.rule_id}{c('RESET')}{ref} "
+            f"  {sev_col}[{f.severity.value:<8}]{c('RESET')}{kev_tag}{epss_tag} {c('BOLD')}{f.rule_id}{c('RESET')}{ref} "
             f"{f.title}"
         )
         out.append(f"             {c('DIM')}at {f.file_path}:{f.line}{c('RESET')}")
