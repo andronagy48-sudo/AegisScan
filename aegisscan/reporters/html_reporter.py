@@ -177,7 +177,7 @@ def to_html_dashboard(report: ScanReport) -> str:
     const DATA = {findings_json};
     let activeSev = "ALL";
     let query = "";
-    const esc = s => String(s || "").replace(/[&<>"']/g, c => ({{"&":"&amp;","<":"&lt;",">":"&gt;","\\\"":"&quot;","'":"&#39;"}})[c]);
+    const esc = s => String(s || "").replace(/[&<>"']/g, c => ({{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","'":"&#39;"}})[c]);
 
     function render() {{
       const list = document.getElementById("list");

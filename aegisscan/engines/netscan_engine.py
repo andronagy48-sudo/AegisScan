@@ -17,8 +17,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+from aegisscan.cve_intel import (
+    load_cve_database,
+    match_offline_service_cves,
+    query_nvd_cpe_live,
+)
 from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
-from aegisscan.versioning import is_version_affected
 
 DEFAULT_SCAN_PORTS: tuple[int, ...] = (
     21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 389, 443, 445, 548, 554, 631,
@@ -400,54 +404,8 @@ def parse_service_banner(port: int, banner: str, is_tls: bool = False) -> tuple[
     return default_svc, "", ""
 
 
-# 36 curated network service CVE signatures using `[introduced, fixed_exclusive)` ranges:
-# (product, introduced_or_None, fixed_exclusive, cve, cvss, severity, title, remediation)
-SERVICE_CVE_SIGNATURES: tuple[tuple[str, str | None, str, str, float, Severity, str, str], ...] = (
-    # FTP Servers
-    ("vsFTPd", "2.3.4", "2.3.5", "CVE-2011-2523", 9.8, Severity.CRITICAL, "vsFTPd 2.3.4 malicious backdoor version", "Stop `vsftpd` immediately (`sudo systemctl disable --now vsftpd`), block TCP/21 (`sudo ufw deny 21/tcp`), and migrate to OpenSSH SFTP."),
-    ("ProFTPD", "1.3.0", "1.3.5a", "CVE-2015-3306", 9.8, Severity.CRITICAL, "ProFTPD mod_copy unauthenticated file read/write", "Upgrade ProFTPD to `>= 1.3.8`, disable `mod_copy`, or replace plaintext FTP with SFTP."),
-    ("ProFTPD", "1.3.5", "1.3.6c", "CVE-2019-12815", 9.8, Severity.CRITICAL, "ProFTPD mod_copy arbitrary file copy without permissions", "Upgrade ProFTPD to `>= 1.3.8` and close external TCP/21."),
-    ("ProFTPD", "1.3.6", "1.3.8a", "CVE-2023-48795", 5.9, Severity.MEDIUM, "ProFTPD Terrapin prefix truncation weakness in mod_sftp", "Upgrade ProFTPD to `>= 1.3.8b`."),
-    # SSH Servers
-    ("OpenSSH", "1.0", "7.4", "CVE-2016-10009", 7.5, Severity.HIGH, "Legacy OpenSSH (< 7.4) agent forwarding RCE & multiple flaws", "Upgrade `openssh-server` to `>= 9.8p1`, disable `PasswordAuthentication`, and restrict TCP/22."),
-    ("OpenSSH", "7.4", "7.8", "CVE-2018-15473", 5.3, Severity.MEDIUM, "OpenSSH (< 7.8) username enumeration vulnerability", "Upgrade `openssh-server` to a supported release (`>= 9.8p1`) and restrict SSH via firewall/VPN."),
-    ("OpenSSH", "7.8", "8.4", "CVE-2020-15778", 7.8, Severity.HIGH, "OpenSSH (< 8.4) command injection in scp client/daemon handling", "Upgrade OpenSSH to `>= 9.8p1` and prefer SFTP subsystem over legacy `scp`."),
-    ("OpenSSH", "8.5", "9.8", "CVE-2024-6387", 8.1, Severity.HIGH, "OpenSSH RegreSSHion unauthenticated signal handler race condition", "Upgrade OpenSSH to `>= 9.8p1` (or verify distro security backport); set `LoginGraceTime 0` in `sshd_config` if unpatched."),
-    ("OpenSSH", "1.0", "9.6", "CVE-2023-48795", 5.9, Severity.MEDIUM, "OpenSSH (< 9.6) affected by Terrapin SSH prefix truncation", "Upgrade OpenSSH to `>= 9.6p1` / `9.8p1` or disable `chacha20-poly1305@openssh.com` and `-etm` MACs."),
-    ("OpenSSH", "6.8", "9.9p2", "CVE-2025-26466", 5.9, Severity.MEDIUM, "OpenSSH (< 9.9p2) pre-authentication memory/CPU DoS", "Apply vendor OpenSSH `9.9p2+` updates and enforce `PerSourcePenalties` / `ufw limit 22/tcp`."),
-    ("Dropbear", "2012.55", "2020.79", "CVE-2018-15599", 5.3, Severity.MEDIUM, "Outdated Dropbear SSH (< 2020.79) username enumeration & flaws", "Upgrade Dropbear SSH to `>= 2024.84`."),
-    ("Dropbear", "2020.79", "2024.84", "CVE-2023-48795", 5.9, Severity.MEDIUM, "Dropbear SSH (< 2024.84) Terrapin protocol truncation", "Upgrade Dropbear SSH to `>= 2024.84`."),
-    # Apache HTTP Server
-    ("Apache httpd", "2.4.49", "2.4.51", "CVE-2021-41773", 9.8, Severity.CRITICAL, "Apache HTTP Server 2.4.49/2.4.50 Path Traversal & RCE", "Upgrade Apache immediately to `>= 2.4.62`, enforce `<Directory /> Require all denied </Directory>`, and set `ServerTokens Prod`."),
-    ("Apache httpd", "2.4.0", "2.4.49", "CVE-2021-40438", 9.0, Severity.CRITICAL, "Outdated Apache HTTP Server (< 2.4.49) mod_proxy SSRF", "Upgrade Apache HTTP Server to `>= 2.4.62` and disable unneeded proxy modules."),
-    ("Apache httpd", "2.4.0", "2.4.52", "CVE-2021-44790", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.52) mod_lua buffer overflow", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
-    ("Apache httpd", "2.4.0", "2.4.54", "CVE-2022-31813", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.54) X-Forwarded-* IP spoofing & request smuggling", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
-    ("Apache httpd", "2.4.0", "2.4.56", "CVE-2023-25690", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.56) HTTP Request Splitting in mod_proxy", "Upgrade Apache HTTP Server to `>= 2.4.62` and audit RewriteRule proxy flags."),
-    ("Apache httpd", "2.4.55", "2.4.58", "CVE-2023-43622", 7.5, Severity.HIGH, "Apache HTTP Server (< 2.4.58) HTTP/2 Rapid Reset DoS", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
-    ("Apache httpd", "2.4.0", "2.4.60", "CVE-2024-38474", 9.8, Severity.CRITICAL, "Apache HTTP Server (< 2.4.60) substitution encoding bypass & SSRF", "Upgrade Apache HTTP Server to `>= 2.4.62` and set `ServerTokens Prod`."),
-    ("Apache httpd", "2.4.0", "2.4.62", "CVE-2024-40725", 5.3, Severity.MEDIUM, "Apache HTTP Server (< 2.4.62) source code disclosure regression", "Upgrade Apache HTTP Server to `>= 2.4.62`."),
-    # nginx / OpenResty / lighttpd
-    ("nginx", "0.6.18", "1.20.1", "CVE-2021-23017", 7.7, Severity.HIGH, "nginx (< 1.20.1) DNS resolver 1-byte memory overwrite", "Upgrade nginx to `>= 1.26.2` and set `server_tokens off;` in `nginx.conf`."),
-    ("nginx", "1.1.3", "1.23.2", "CVE-2022-41741", 7.8, Severity.HIGH, "nginx (< 1.23.2) ngx_http_mp4_module memory corruption", "Upgrade nginx to `>= 1.26.2` and remove `ngx_http_mp4_module` if unused."),
-    ("nginx", "1.19.7", "1.25.3", "CVE-2023-44487", 7.5, Severity.HIGH, "nginx (< 1.25.3) HTTP/2 Rapid Reset stream cancellation DoS", "Upgrade nginx to `>= 1.26.2` and configure `http2_max_concurrent_streams`."),
-    ("nginx", "1.25.0", "1.26.2", "CVE-2024-7347", 5.7, Severity.MEDIUM, "nginx (< 1.26.2) worker crash in ngx_http_mp4_module", "Upgrade nginx to `>= 1.26.2`."),
-    ("lighttpd", "1.4.0", "1.4.52", "CVE-2018-19052", 7.5, Severity.HIGH, "Outdated lighttpd (< 1.4.52) physical path traversal in mod_alias", "Upgrade lighttpd to `>= 1.4.76`."),
-    ("lighttpd", "1.4.52", "1.4.72", "CVE-2023-44487", 7.5, Severity.HIGH, "Outdated lighttpd (< 1.4.72) HTTP/2 Rapid Reset DoS", "Upgrade lighttpd to `>= 1.4.76`."),
-    # Application Servers & Runtimes
-    ("PHP", "8.1.0", "8.1.29", "CVE-2024-4577", 9.8, Severity.CRITICAL, "PHP (< 8.1.29) CGI argument injection RCE", "Upgrade PHP to `>= 8.1.29` / `8.2.20` / `8.3.8` and avoid exposing PHP-CGI directly."),
-    ("PHP", "8.2.0", "8.2.20", "CVE-2024-4577", 9.8, Severity.CRITICAL, "PHP (< 8.2.20) CGI argument injection RCE", "Upgrade PHP to `>= 8.2.20` / `8.3.8`."),
-    ("Jetty", "9.4.0", "9.4.53", "CVE-2023-44487", 7.5, Severity.HIGH, "Eclipse Jetty (< 9.4.53) HTTP/2 Rapid Reset & request smuggling flaws", "Upgrade Eclipse Jetty to patched 11.x / 12.x releases."),
-    ("Jetty", "10.0.0", "12.0.12", "CVE-2024-6763", 5.3, Severity.MEDIUM, "Eclipse Jetty (< 12.0.12) HttpURI authority validation bypass", "Upgrade Eclipse Jetty to `>= 12.0.12`."),
-    ("Werkzeug", "0.1", "3.0.3", "CVE-2024-34069", 7.5, Severity.HIGH, "Werkzeug (< 3.0.3) debugger cross-origin RCE risk", "Upgrade Werkzeug to `>= 3.0.6` and never expose Werkzeug dev server in production (use gunicorn/uvicorn behind nginx)."),
-    ("Squid", "3.0", "6.4", "CVE-2023-46846", 8.6, Severity.HIGH, "Squid Proxy (< 6.4) HTTP Request Smuggling in chunked decoder", "Upgrade Squid caching proxy to `>= 6.10` and restrict proxy ACLs."),
-    # Mail & Database Servers
-    ("Exim", "4.0.0", "4.94.2", "CVE-2020-28018", 9.8, Severity.CRITICAL, "Exim MTA (< 4.94.2) '21Nails' remote code execution", "Upgrade Exim immediately to `>= 4.98` and bind to `127.0.0.1` if external mail relay is unneeded."),
-    ("Exim", "4.94.2", "4.96.2", "CVE-2023-42115", 9.8, Severity.CRITICAL, "Exim MTA (< 4.96.2) out-of-bounds write in EXTERNAL authentication", "Upgrade Exim immediately to `>= 4.98`."),
-    ("MySQL", "5.5.0", "5.7.44", "CVE-2023-22084", 4.9, Severity.MEDIUM, "End-of-Life MySQL 5.x (< 5.7.44) exposed with unpatched vulnerabilities", "Migrate MySQL to supported `8.0.39+` / `8.4 LTS` and bind `bind-address = 127.0.0.1`."),
-    ("MariaDB", "10.0.0", "10.6.16", "CVE-2023-5157", 7.5, Severity.HIGH, "Outdated MariaDB (< 10.6.16) node crash / DoS vulnerability", "Upgrade MariaDB to `>= 10.6.19` / `10.11 LTS` and restrict TCP/3306 to loopback."),
-    ("Redis", "2.6.0", "6.2.7", "CVE-2022-0543", 10.0, Severity.CRITICAL, "Outdated Redis (< 6.2.7) Lua sandbox escape / memory bugs", "Upgrade Redis to `>= 7.2.6`, set `bind 127.0.0.1`, and block external TCP/6379."),
-    ("Redis", "7.0.0", "7.2.6", "CVE-2024-31449", 7.0, Severity.HIGH, "Redis (< 7.2.6) Lua library stack buffer overflow", "Upgrade Redis to `>= 7.2.6` / `7.4.1` and restrict network access."),
-)
+# Loaded from `aegisscan/data/cve_database.json` (139+ curated network service signatures)
+SERVICE_CVE_SIGNATURES = load_cve_database()[0]
 
 
 PORT_EXPOSURE_RULES: dict[int, tuple[Severity, str, str, str, str]] = {
@@ -564,7 +522,11 @@ PORT_EXPOSURE_RULES: dict[int, tuple[Severity, str, str, str, str]] = {
 }
 
 
-def evaluate_open_port(obs: OpenPortObservation) -> list[Finding]:
+def evaluate_open_port(
+    obs: OpenPortObservation,
+    offline: bool = True,
+    warnings_out: list[str] | None = None,
+) -> list[Finding]:
     """Evaluate a discovered open port, its service/version banner, and produce actionable remediation."""
     is_tls = bool(obs.tls_version or obs.tls_error)
     svc, product, version = parse_service_banner(obs.port, obs.banner, is_tls=is_tls)
@@ -576,31 +538,36 @@ def evaluate_open_port(obs: OpenPortObservation) -> list[Finding]:
     seen_cves: set[str] = set()
 
     if product and version:
-        for sig_prod, v_intro, v_fixed, cve_id, cvss_score, sev, title, fix in SERVICE_CVE_SIGNATURES:
-            if product.lower() == sig_prod.lower() and is_version_affected(version, v_intro, v_fixed):
-                if cve_id in seen_cves:
-                    continue
-                seen_cves.add(cve_id)
-                findings.append(
-                    Finding(
-                        rule_id=f"AEGIS-SCAN-CVE-{obs.port}-{cve_id}",
-                        title=f"{title} (detected `{product} {version}`)",
-                        severity=sev,
-                        category=EngineCategory.NETWORK,
-                        file_path=obs.host,
-                        line=obs.port,
-                        description=(
-                            f"Port `{obs.port}/tcp` on `{obs.host}` advertised `{product} {version}`, "
-                            f"which is prior to patched version `{v_fixed}` for `{cve_id}` (CVSS {cvss_score})."
-                        ),
-                        remediation=fix,
-                        cwe="CWE-1104",
-                        owasp="A06:2021-Vulnerable and Outdated Components",
-                        cve=cve_id,
-                        cvss=cvss_score,
-                        snippet=snippet,
-                    )
+        # 1a. Match built-in structured JSON CVE database (115+ service signatures)
+        advisories = list(match_offline_service_cves(product, version))
+        # 1b. Supplement with live NIST NVD v2.0 CPE API (250,000+ CVEs) when online
+        if not offline:
+            advisories.extend(query_nvd_cpe_live(product, version, warnings_out=warnings_out))
+
+        for adv in advisories:
+            if adv.cve in seen_cves:
+                continue
+            seen_cves.add(adv.cve)
+            findings.append(
+                Finding(
+                    rule_id=f"AEGIS-SCAN-CVE-{obs.port}-{adv.cve}",
+                    title=f"{adv.title} (detected `{product} {version}`)",
+                    severity=adv.severity,
+                    category=EngineCategory.NETWORK,
+                    file_path=obs.host,
+                    line=obs.port,
+                    description=(
+                        f"Port `{obs.port}/tcp` on `{obs.host}` advertised `{product} {version}`, "
+                        f"matching `{adv.cve}` (CVSS {adv.cvss}, fixed in `{adv.fixed}`)."
+                    ),
+                    remediation=adv.remediation,
+                    cwe="CWE-1104",
+                    owasp="A06:2021-Vulnerable and Outdated Components",
+                    cve=adv.cve,
+                    cvss=adv.cvss,
+                    snippet=snippet,
                 )
+            )
 
     if obs.tls_error:
         findings.append(
@@ -809,10 +776,12 @@ def scan_network_targets(
     ports: list[int] | None = None,
     timeout: float = 1.5,
     max_workers: int = 64,
+    offline: bool = False,
 ) -> ScanReport:
     start = time.perf_counter()
     hosts = parse_network_targets(target_spec)
     port_list = ports or list(DEFAULT_SCAN_PORTS)
+    scan_warnings: list[str] = []
 
     raw_profiles: dict[str, dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=min(32, max(1, len(hosts)))) as dpool:
@@ -840,7 +809,7 @@ def scan_network_targets(
 
             if state == "open" and obs is not None:
                 open_by_host[h].append(obs)
-                findings.extend(evaluate_open_port(obs))
+                findings.extend(evaluate_open_port(obs, offline=offline, warnings_out=scan_warnings))
             elif state == "closed":
                 closed_count[h] += 1
             else:
@@ -925,4 +894,5 @@ def scan_network_targets(
         findings=sorted_findings,
         engines_enabled=[EngineCategory.NETWORK.value],
         host_profiles=host_profiles,
+        warnings=scan_warnings,
     )

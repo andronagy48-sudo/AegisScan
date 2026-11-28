@@ -13,9 +13,10 @@
 ## Eight Detection Engines
 
 ### Network, Infrastructure & SOC Engines
-1. **Network IP Port, Service Version & CVE Scanner (`AEGIS-SCAN-*`):**
+1. **Network IP Port, Service Version & Hybrid CVE Scanner (`AEGIS-SCAN-*`):**
    - Scans an authorized IP, hostname, or `/24` CIDR (`aegisscan netscan 192.168.1.10` or `aegisscan scan 192.168.1.10`) with ICMP/ARP/OUI/NetBIOS/OS host discovery.
-   - Performs **port-agnostic multi-stage probing** (server-first greeting + client-first HTTP/TLS fallback on arbitrary ports like `8899`), normalized version range comparison (including OpenSSH `p1`/`p2` and OpenSSL letter suffixes), 36+ built-in CVE range signatures, exposed port rules, and concrete Linux (`ufw` / `systemctl`) & Windows (`New-NetFirewallRule`) closure commands.
+   - Performs **port-agnostic multi-stage probing** (server-first greeting + client-first HTTP/TLS fallback on arbitrary ports like `8899`) and normalized version range comparison (including OpenSSH `p1`/`p2` and OpenSSL letter suffixes).
+   - **Hybrid Two-Tier CVE Intelligence (`cve_intel.py` + `data/cve_database.json`):** Combines a built-in **291-signature offline JSON CVE database** (`139` network service rules + `152` package rules across `114` products) with **live NIST NVD REST API v2.0 CPE 2.3 queries (250,000+ CVEs online with 24h local caching)** and OS-specific firewall/service closure steps.
 2. **PCAP Network Traffic Forensics Engine (`AEGIS-NET-*`):**
    - Pure-Python binary `libpcap` (`.pcap` / `.cap`) parser inspecting Ethernet II / IPv4 / TCP frames to detect **TCP SYN port scan sweeps** (`CWE-200`), **cleartext FTP `USER`/`PASS` and HTTP Basic credentials** (`CWE-319`, automatically redacted), and **legacy SMBv1 (`\xffSMB`) protocol negotiations** (`CVE-2017-0144` / EternalBlue risk).
 3. **Endpoint Socket, Process, Firewall & Reverse-Shell SOC Auditor (`AEGIS-HOST-*`):**
@@ -41,10 +42,13 @@
 ```text
 aegisscan/
 ├── aegisscan/
-│   ├── cli.py                    # Unified CLI (scan, netscan, pcap, audit-host, headers) & CI gates
+│   ├── cli.py                    # Unified CLI (scan, netscan, pcap, audit-host, headers, db-info)
+│   ├── cve_intel.py              # Hybrid CVE engine: offline JSON DB + live NIST NVD v2.0 CPE API
 │   ├── models.py                 # Severity, EngineCategory, Finding, ScanReport, Warnings & Score
 │   ├── orchestrator.py           # Concurrent file walker, deduplication, risk scoring
 │   ├── versioning.py             # Normalized SemVer, PEP 440, OpenSSH (p1) & OpenSSL comparator
+│   ├── data/
+│   │   └── cve_database.json     # 291 curated service & package CVE range signatures
 │   ├── engines/
 │   │   ├── netscan_engine.py     # Port-agnostic banner/HTTP/TLS fingerprinter, 36+ CVEs & fixes
 │   │   ├── pcap_engine.py        # Pure-Python libpcap binary traffic forensics parser
@@ -91,6 +95,9 @@ aegisscan headers https://andro-dev.com --html web_headers.html
 
 # 5. Scan a source repository (SAST + Secrets + Lockfile SCA + Config + PCAP) and fail CI on HIGH+
 aegisscan scan ./my-app --offline --sarif results.sarif --fail-on high
+
+# 6. Inspect built-in CVE database counts and live NIST NVD / OSV feeds
+aegisscan db-info
 ```
 
 ---

@@ -1,1 +1,2627 @@
-{"schema_version":"1.1.0","description":"AegisScan built-in curated CVE database (supplemented online by live NIST NVD v2.0 CPE API & OSV.dev Batch API).","network_services":[{"product":"OpenSSH","introduced":"1.0","fixed":"6.9","cve":"CVE-2015-5600","cvss":8.5,"title":"OpenSSH MaxAuthTries keyboard-interactive brute-force bypass","remediation":"Upgrade OpenSSH to >= 9.8p1 and disable KbdInteractiveAuthentication."},{"product":"OpenSSH","introduced":"5.4","fixed":"7.1p2","cve":"CVE-2016-0777","cvss":6.5,"title":"OpenSSH roaming client buffer information leak","remediation":"Upgrade OpenSSH and set UseRoaming no."},{"product":"OpenSSH","introduced":"1.0","fixed":"7.2p2","cve":"CVE-2016-3115","cvss":6.4,"title":"OpenSSH X11 forwarding xauth CRLF injection","remediation":"Upgrade OpenSSH and set X11Forwarding no in sshd_config."},{"product":"OpenSSH","introduced":"1.0","fixed":"7.3","cve":"CVE-2016-6210","cvss":5.9,"title":"OpenSSH password timing side-channel user enumeration","remediation":"Upgrade OpenSSH to >= 9.8p1 and disable PasswordAuthentication."},{"product":"OpenSSH","introduced":"1.0","fixed":"7.4","cve":"CVE-2016-10009","cvss":7.5,"title":"OpenSSH ssh-agent untrusted PKCS#11 library loading RCE","remediation":"Upgrade OpenSSH to >= 9.8p1 and disable agent forwarding."},{"product":"OpenSSH","introduced":"1.0","fixed":"7.4","cve":"CVE-2016-10012","cvss":7.8,"title":"OpenSSH pre-authentication compression bounds check privilege escalation","remediation":"Upgrade OpenSSH to >= 9.8p1."},{"product":"OpenSSH","introduced":"1.0","fixed":"7.8","cve":"CVE-2018-15473","cvss":5.3,"title":"OpenSSH malformed authentication packet user enumeration","remediation":"Upgrade OpenSSH to >= 9.8p1 and restrict TCP/22 via firewall."},{"product":"OpenSSH","introduced":"1.0","fixed":"7.9","cve":"CVE-2018-20685","cvss":5.3,"title":"OpenSSH scp client directory permission modification","remediation":"Upgrade OpenSSH and prefer SFTP over scp."},{"product":"OpenSSH","introduced":"1.0","fixed":"8.0","cve":"CVE-2019-6111","cvss":5.9,"title":"OpenSSH scp arbitrary file overwrite via crafted server filename","remediation":"Upgrade OpenSSH to >= 9.8p1."},{"product":"OpenSSH","introduced":"1.0","fixed":"8.4","cve":"CVE-2020-15778","cvss":7.8,"title":"OpenSSH scp shell metacharacter command injection","remediation":"Upgrade OpenSSH to >= 9.8p1 and use SFTP."},{"product":"OpenSSH","introduced":"8.2","fixed":"8.5","cve":"CVE-2021-28041","cvss":7.1,"title":"OpenSSH ssh-agent double-free memory corruption","remediation":"Upgrade OpenSSH to >= 9.8p1."},{"product":"OpenSSH","introduced":"6.2","fixed":"8.8","cve":"CVE-2021-41617","cvss":7,"title":"OpenSSH AuthorizedKeysCommand supplemental group privilege escalation","remediation":"Upgrade OpenSSH to >= 9.8p1."},{"product":"OpenSSH","introduced":"1.0","fixed":"9.2","cve":"CVE-2023-25136","cvss":6.5,"title":"OpenSSH pre-authentication double-free in kex_algorithms","remediation":"Upgrade OpenSSH to >= 9.8p1."},{"product":"OpenSSH","introduced":"1.0","fixed":"9.3p2","cve":"CVE-2023-38408","cvss":9.8,"title":"OpenSSH PKCS#11 forwarded ssh-agent remote code execution","remediation":"Upgrade OpenSSH to >= 9.8p1 and disable agent forwarding."},{"product":"OpenSSH","introduced":"1.0","fixed":"9.6","cve":"CVE-2023-48795","cvss":5.9,"title":"OpenSSH Terrapin SSH binary packet prefix truncation","remediation":"Upgrade OpenSSH to >= 9.6p1 / 9.8p1."},{"product":"OpenSSH","introduced":"1.0","fixed":"9.6","cve":"CVE-2023-51385","cvss":6.5,"title":"OpenSSH ProxyCommand OS command injection via hostname metacharacters","remediation":"Upgrade OpenSSH to >= 9.8p1."},{"product":"OpenSSH","introduced":"8.5","fixed":"9.8","cve":"CVE-2024-6387","cvss":8.1,"title":"OpenSSH RegreSSHion unauthenticated signal handler race condition RCE","remediation":"Upgrade OpenSSH to >= 9.8p1; set LoginGraceTime 0 in sshd_config as interim mitigation."},{"product":"OpenSSH","introduced":"9.5","fixed":"9.8p1","cve":"CVE-2024-6409","cvss":7,"title":"OpenSSH privsep child cleanup_exit race condition","remediation":"Apply vendor OpenSSH 9.8p1+ security update."},{"product":"OpenSSH","introduced":"6.8","fixed":"9.9p2","cve":"CVE-2025-26465","cvss":6.8,"title":"OpenSSH VerifyHostKeyDNS MitM host verification bypass","remediation":"Upgrade OpenSSH to >= 9.9p2 and set VerifyHostKeyDNS no."},{"product":"OpenSSH","introduced":"9.5","fixed":"9.9p2","cve":"CVE-2025-26466","cvss":5.9,"title":"OpenSSH pre-authentication SSH2_MSG_PING memory/CPU DoS","remediation":"Upgrade OpenSSH to >= 9.9p2 and configure firewall rate-limiting."},{"product":"Dropbear","introduced":"0.50","fixed":"2016.74","cve":"CVE-2016-7406","cvss":9.8,"title":"Dropbear SSH format string arbitrary code execution","remediation":"Upgrade Dropbear SSH to >= 2024.84."},{"product":"Dropbear","introduced":"2012.55","fixed":"2020.79","cve":"CVE-2018-15599","cvss":5.3,"title":"Dropbear SSH user enumeration in server-auth","remediation":"Upgrade Dropbear SSH to >= 2024.84."},{"product":"Dropbear","introduced":"2012.55","fixed":"2020.80","cve":"CVE-2020-36254","cvss":7.8,"title":"Dropbear scp mishandled filename arbitrary file write","remediation":"Upgrade Dropbear SSH to >= 2024.84."},{"product":"Dropbear","introduced":"2020.79","fixed":"2024.84","cve":"CVE-2023-48795","cvss":5.9,"title":"Dropbear SSH Terrapin prefix truncation","remediation":"Upgrade Dropbear SSH to >= 2024.84."},{"product":"vsFTPd","introduced":"2.3.4","fixed":"2.3.5","cve":"CVE-2011-2523","cvss":9.8,"title":"vsFTPd 2.3.4 malicious backdoor smiley command execution","remediation":"Stop vsftpd immediately, block TCP/21, and reinstall vsftpd >= 3.0.3 or migrate to SFTP."},{"product":"vsFTPd","introduced":"2.0.0","fixed":"3.0.3","cve":"CVE-2015-1419","cvss":5.3,"title":"vsFTPd deny_file filter bypass","remediation":"Upgrade vsFTPd to >= 3.0.5 or replace FTP with SFTP."},{"product":"ProFTPD","introduced":"1.3.2","fixed":"1.3.3c","cve":"CVE-2010-4221","cvss":9.8,"title":"ProFTPD Telnet IAC stack buffer overflow RCE","remediation":"Upgrade ProFTPD to >= 1.3.8b and block external TCP/21."},{"product":"ProFTPD","introduced":"1.3.0","fixed":"1.3.5a","cve":"CVE-2015-3306","cvss":9.8,"title":"ProFTPD mod_copy unauthenticated SITE CPFR/CPTO arbitrary file copy","remediation":"Upgrade ProFTPD to >= 1.3.8b and disable mod_copy."},{"product":"ProFTPD","introduced":"1.3.5","fixed":"1.3.6c","cve":"CVE-2019-12815","cvss":9.8,"title":"ProFTPD mod_copy arbitrary file copy ignoring ACLs","remediation":"Upgrade ProFTPD to >= 1.3.8b and disable mod_copy."},{"product":"ProFTPD","introduced":"1.3.0","fixed":"1.3.7a","cve":"CVE-2020-9273","cvss":8.8,"title":"ProFTPD response pool use-after-free RCE","remediation":"Upgrade ProFTPD to >= 1.3.8b."},{"product":"ProFTPD","introduced":"1.3.6","fixed":"1.3.8a","cve":"CVE-2023-51713","cvss":7.5,"title":"ProFTPD make_ftp_cmd one-byte out-of-bounds read DoS","remediation":"Upgrade ProFTPD to >= 1.3.8b."},{"product":"ProFTPD","introduced":"1.3.6","fixed":"1.3.8b","cve":"CVE-2023-48795","cvss":5.9,"title":"ProFTPD mod_sftp Terrapin prefix truncation","remediation":"Upgrade ProFTPD to >= 1.3.8b."},{"product":"Pure-FTPd","introduced":"1.0.0","fixed":"1.0.49","cve":"CVE-2020-9365","cvss":7.5,"title":"Pure-FTPd pure_strcmp out-of-bounds read information disclosure","remediation":"Upgrade Pure-FTPd to >= 1.0.51 and enforce SFTP/FTPS."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.29","cve":"CVE-2017-9798","cvss":7.5,"title":"Apache Optionsbleed memory disclosure in Allow header","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.17","fixed":"2.4.39","cve":"CVE-2019-0211","cvss":7.8,"title":"Apache MPM local root privilege escalation via scoreboard","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.41","cve":"CVE-2019-10092","cvss":6.1,"title":"Apache mod_proxy error page cross-site scripting","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.42","cve":"CVE-2020-1927","cvss":6.1,"title":"Apache mod_rewrite CRLF open redirect","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.46","cve":"CVE-2020-11984","cvss":9.8,"title":"Apache mod_proxy_uwsgi buffer overflow RCE","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.49","cve":"CVE-2021-40438","cvss":9,"title":"Apache mod_proxy Server-Side Request Forgery (SSRF)","remediation":"Upgrade Apache HTTP Server to >= 2.4.62 and audit mod_proxy."},{"product":"Apache httpd","introduced":"2.4.49","fixed":"2.4.51","cve":"CVE-2021-41773","cvss":9.8,"title":"Apache HTTP Server 2.4.49/2.4.50 Path Traversal & CGI RCE","remediation":"Upgrade Apache to >= 2.4.62, set Require all denied on /, and ServerTokens Prod."},{"product":"Apache httpd","introduced":"2.4.50","fixed":"2.4.51","cve":"CVE-2021-42013","cvss":9.8,"title":"Apache 2.4.50 incomplete CVE-2021-41773 path traversal RCE","remediation":"Upgrade Apache immediately to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.52","cve":"CVE-2021-44790","cvss":9.8,"title":"Apache mod_lua multipart parser heap buffer overflow RCE","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.53","cve":"CVE-2022-22720","cvss":9.8,"title":"Apache HTTP request smuggling via unclosed inbound body","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.54","cve":"CVE-2022-31813","cvss":9.8,"title":"Apache mod_proxy X-Forwarded-* header dropping IP bypass","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.56","cve":"CVE-2023-25690","cvss":9.8,"title":"Apache mod_proxy / RewriteRule HTTP request splitting","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.56","cve":"CVE-2023-27522","cvss":7.5,"title":"Apache mod_proxy_uwsgi HTTP response splitting","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.55","fixed":"2.4.58","cve":"CVE-2023-43622","cvss":7.5,"title":"Apache mod_http2 initial window 0 DoS","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.17","fixed":"2.4.59","cve":"CVE-2024-27316","cvss":7.5,"title":"Apache HTTP/2 CONTINUATION frames memory exhaustion DoS","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.60","cve":"CVE-2024-38474","cvss":9.8,"title":"Apache mod_rewrite encoded question-mark substitution RCE/SSRF","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.0","fixed":"2.4.60","cve":"CVE-2024-38476","cvss":9.8,"title":"Apache backend output header SSRF & local script execution","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"Apache httpd","introduced":"2.4.60","fixed":"2.4.62","cve":"CVE-2024-40725","cvss":5.3,"title":"Apache AddType source code disclosure regression","remediation":"Upgrade Apache HTTP Server to >= 2.4.62."},{"product":"nginx","introduced":"0.6.18","fixed":"1.17.7","cve":"CVE-2019-20372","cvss":5.3,"title":"nginx error_page HTTP request smuggling","remediation":"Upgrade nginx to >= 1.26.2 and set server_tokens off."},{"product":"nginx","introduced":"0.6.18","fixed":"1.20.1","cve":"CVE-2021-23017","cvss":7.7,"title":"nginx DNS resolver 1-byte memory overwrite","remediation":"Upgrade nginx to >= 1.26.2 and set server_tokens off."},{"product":"nginx","introduced":"1.1.3","fixed":"1.23.2","cve":"CVE-2022-41741","cvss":7.8,"title":"nginx ngx_http_mp4_module memory corruption","remediation":"Upgrade nginx to >= 1.26.2."},{"product":"nginx","introduced":"1.1.3","fixed":"1.23.2","cve":"CVE-2022-41742","cvss":7.1,"title":"nginx ngx_http_mp4_module worker memory disclosure","remediation":"Upgrade nginx to >= 1.26.2."},{"product":"nginx","introduced":"1.19.7","fixed":"1.25.3","cve":"CVE-2023-44487","cvss":7.5,"title":"nginx HTTP/2 Rapid Reset stream flood DoS","remediation":"Upgrade nginx to >= 1.26.2."},{"product":"nginx","introduced":"1.25.0","fixed":"1.26.1","cve":"CVE-2024-32760","cvss":7.8,"title":"nginx HTTP/3 QUIC buffer overwrite","remediation":"Upgrade nginx to >= 1.26.2."},{"product":"nginx","introduced":"1.25.0","fixed":"1.26.2","cve":"CVE-2024-7347","cvss":5.7,"title":"nginx crafted MP4 worker process crash","remediation":"Upgrade nginx to >= 1.26.2."},{"product":"OpenResty","introduced":"1.13.0","fixed":"1.19.9.1","cve":"CVE-2021-23017","cvss":7.7,"title":"OpenResty bundled nginx DNS resolver memory overwrite","remediation":"Upgrade OpenResty to >= 1.25.3.2."},{"product":"OpenResty","introduced":"1.19.0","fixed":"1.25.3.1","cve":"CVE-2023-44487","cvss":7.5,"title":"OpenResty HTTP/2 Rapid Reset DoS","remediation":"Upgrade OpenResty to >= 1.25.3.2."},{"product":"lighttpd","introduced":"1.4.0","fixed":"1.4.52","cve":"CVE-2018-19052","cvss":7.5,"title":"lighttpd mod_alias path traversal above alias target","remediation":"Upgrade lighttpd to >= 1.4.76."},{"product":"lighttpd","introduced":"1.4.40","fixed":"1.4.67","cve":"CVE-2022-37797","cvss":7.5,"title":"lighttpd mod_wstunnel null pointer crash DoS","remediation":"Upgrade lighttpd to >= 1.4.76."},{"product":"lighttpd","introduced":"1.4.56","fixed":"1.4.72","cve":"CVE-2023-44487","cvss":7.5,"title":"lighttpd HTTP/2 Rapid Reset DoS","remediation":"Upgrade lighttpd to >= 1.4.76."},{"product":"Caddy","introduced":"2.0.0","fixed":"2.7.5","cve":"CVE-2023-44487","cvss":7.5,"title":"Caddy HTTP/2 Rapid Reset DoS","remediation":"Upgrade Caddy server to >= 2.8.4."},{"product":"Microsoft-IIS","introduced":"6.0","fixed":"6.1","cve":"CVE-2017-7269","cvss":9.8,"title":"IIS 6.0 WebDAV ScStoragePathFromUrl buffer overflow RCE","remediation":"Decommission end-of-life Windows Server 2003 / IIS 6.0 immediately."},{"product":"Microsoft-IIS","introduced":"7.5","fixed":"8.0","cve":"CVE-2015-1635","cvss":10,"title":"Windows HTTP.sys Range header remote code execution (MS15-034)","remediation":"Apply Microsoft security updates and migrate off end-of-life IIS 7.5."},{"product":"Apache Tomcat","introduced":"7.0.0","fixed":"9.0.31","cve":"CVE-2020-1938","cvss":9.8,"title":"Apache Tomcat 'Ghostcat' AJP file read/inclusion RCE","remediation":"Upgrade Tomcat to >= 9.0.98 and disable AJP connector on port 8009."},{"product":"Apache Tomcat","introduced":"9.0.0","fixed":"9.0.35","cve":"CVE-2020-9484","cvss":7,"title":"Apache Tomcat FileStore session deserialization RCE","remediation":"Upgrade Tomcat to >= 9.0.98 / 10.1.34."},{"product":"Apache Tomcat","introduced":"8.5.0","fixed":"9.0.82","cve":"CVE-2023-44487","cvss":7.5,"title":"Apache Tomcat HTTP/2 Rapid Reset DoS","remediation":"Upgrade Tomcat to >= 9.0.98 / 10.1.34."},{"product":"Apache Tomcat","introduced":"8.5.0","fixed":"9.0.83","cve":"CVE-2023-46589","cvss":7.5,"title":"Apache Tomcat trailer header HTTP request smuggling","remediation":"Upgrade Tomcat to >= 9.0.98 / 10.1.34."},{"product":"Apache Tomcat","introduced":"9.0.0","fixed":"9.0.98","cve":"CVE-2024-50379","cvss":9.8,"title":"Apache Tomcat TOCTOU JSP compilation race condition RCE","remediation":"Upgrade Tomcat to >= 9.0.98 / 10.1.34 and ensure readonly=true."},{"product":"Jetty","introduced":"9.4.0","fixed":"9.4.43","cve":"CVE-2021-34429","cvss":5.3,"title":"Eclipse Jetty URI encoding WEB-INF disclosure","remediation":"Upgrade Eclipse Jetty to >= 12.0.14."},{"product":"Jetty","introduced":"9.4.0","fixed":"9.4.53","cve":"CVE-2023-44487","cvss":7.5,"title":"Eclipse Jetty HTTP/2 Rapid Reset DoS","remediation":"Upgrade Eclipse Jetty to >= 12.0.14."},{"product":"Jetty","introduced":"9.4.0","fixed":"11.0.16","cve":"CVE-2023-36478","cvss":7.5,"title":"Eclipse Jetty HPACK integer overflow DoS","remediation":"Upgrade Eclipse Jetty to >= 12.0.14."},{"product":"Jetty","introduced":"10.0.0","fixed":"12.0.12","cve":"CVE-2024-6763","cvss":5.3,"title":"Eclipse Jetty HttpURI authority validation bypass","remediation":"Upgrade Eclipse Jetty to >= 12.0.14."},{"product":"PHP","introduced":"7.0.0","fixed":"7.4.21","cve":"CVE-2019-11043","cvss":9.8,"title":"PHP-FPM env_path_info underflow remote code execution","remediation":"Upgrade PHP to >= 8.2.20 / 8.3.8 and set expose_php = Off."},{"product":"PHP","introduced":"8.0.0","fixed":"8.1.11","cve":"CVE-2022-31629","cvss":6.5,"title":"PHP network cookie injection bypass","remediation":"Upgrade PHP to >= 8.2.20 / 8.3.8."},{"product":"PHP","introduced":"8.1.0","fixed":"8.1.29","cve":"CVE-2024-4577","cvss":9.8,"title":"PHP CGI Windows Best-Fit argument injection RCE","remediation":"Upgrade PHP to >= 8.1.29 / 8.2.20 / 8.3.8."},{"product":"PHP","introduced":"8.2.0","fixed":"8.2.20","cve":"CVE-2024-4577","cvss":9.8,"title":"PHP 8.2 CGI argument injection RCE","remediation":"Upgrade PHP to >= 8.2.20 / 8.3.8."},{"product":"PHP","introduced":"8.3.0","fixed":"8.3.8","cve":"CVE-2024-4577","cvss":9.8,"title":"PHP 8.3 CGI argument injection RCE","remediation":"Upgrade PHP to >= 8.3.8."},{"product":"Werkzeug","introduced":"0.1","fixed":"2.2.3","cve":"CVE-2023-25577","cvss":7.5,"title":"Werkzeug multipart high field count memory exhaustion DoS","remediation":"Upgrade Werkzeug to >= 3.0.6 and never run dev server in production."},{"product":"Werkzeug","introduced":"2.3.0","fixed":"3.0.3","cve":"CVE-2024-34069","cvss":7.5,"title":"Werkzeug debugger cross-origin PIN RCE risk","remediation":"Upgrade Werkzeug to >= 3.0.6 and disable interactive debugger."},{"product":"Werkzeug","introduced":"3.0.0","fixed":"3.0.6","cve":"CVE-2024-49767","cvss":7.5,"title":"Werkzeug multipart resource exhaustion","remediation":"Upgrade Werkzeug to >= 3.0.6."},{"product":"gunicorn","introduced":"19.0","fixed":"22.0.0","cve":"CVE-2024-1135","cvss":7.5,"title":"Gunicorn Transfer-Encoding HTTP request smuggling","remediation":"Upgrade Gunicorn to >= 23.0.0."},{"product":"gunicorn","introduced":"20.0","fixed":"23.0.0","cve":"CVE-2024-6827","cvss":7.5,"title":"Gunicorn RFC header validation request smuggling","remediation":"Upgrade Gunicorn to >= 23.0.0."},{"product":"Squid","introduced":"3.0","fixed":"5.7","cve":"CVE-2022-41318","cvss":8.6,"title":"Squid SSPI NTLM buffer over-read","remediation":"Upgrade Squid proxy to >= 6.10."},{"product":"Squid","introduced":"3.0","fixed":"6.4","cve":"CVE-2023-46846","cvss":8.6,"title":"Squid chunked HTTP request smuggling","remediation":"Upgrade Squid proxy to >= 6.10 and restrict proxy ACLs."},{"product":"Squid","introduced":"4.0","fixed":"6.10","cve":"CVE-2024-37894","cvss":8.2,"title":"Squid ESI Assign heap buffer overflow","remediation":"Upgrade Squid proxy to >= 6.10."},{"product":"HAProxy","introduced":"2.0.0","fixed":"2.4.4","cve":"CVE-2021-40346","cvss":8.6,"title":"HAProxy Content-Length integer overflow HTTP request smuggling","remediation":"Upgrade HAProxy to >= 2.8.10 / 3.0.4."},{"product":"HAProxy","introduced":"2.0.0","fixed":"2.8.2","cve":"CVE-2023-40225","cvss":5.3,"title":"HAProxy empty Content-Length request smuggling","remediation":"Upgrade HAProxy to >= 2.8.10 / 3.0.4."},{"product":"HAProxy","introduced":"2.0.0","fixed":"2.8.4","cve":"CVE-2023-44487","cvss":7.5,"title":"HAProxy HTTP/2 Rapid Reset DoS","remediation":"Upgrade HAProxy to >= 2.8.10 / 3.0.4."},{"product":"Traefik","introduced":"2.0.0","fixed":"2.10.5","cve":"CVE-2023-44487","cvss":7.5,"title":"Traefik HTTP/2 Rapid Reset DoS","remediation":"Upgrade Traefik to >= 2.11.10 / 3.1.4."},{"product":"Traefik","introduced":"2.0.0","fixed":"2.11.2","cve":"CVE-2024-28869","cvss":7.5,"title":"Traefik Content-Length timeout DoS","remediation":"Upgrade Traefik to >= 2.11.10 / 3.1.4."},{"product":"Exim","introduced":"4.87","fixed":"4.92","cve":"CVE-2019-10149","cvss":9.8,"title":"Exim 'Return of the WIZard' deliver_message RCE","remediation":"Upgrade Exim immediately to >= 4.98."},{"product":"Exim","introduced":"4.80","fixed":"4.92.2","cve":"CVE-2019-15846","cvss":9.8,"title":"Exim TLS SNI trailing backslash root RCE","remediation":"Upgrade Exim immediately to >= 4.98."},{"product":"Exim","introduced":"4.0.0","fixed":"4.94.2","cve":"CVE-2020-28018","cvss":9.8,"title":"Exim '21Nails' use-after-free remote code execution","remediation":"Upgrade Exim immediately to >= 4.98."},{"product":"Exim","introduced":"4.0.0","fixed":"4.96.2","cve":"CVE-2023-42115","cvss":9.8,"title":"Exim EXTERNAL auth out-of-bounds write RCE","remediation":"Upgrade Exim immediately to >= 4.98."},{"product":"Exim","introduced":"4.96","fixed":"4.97.1","cve":"CVE-2023-51766","cvss":5.3,"title":"Exim LF/CRLF pipelining SMTP smuggling","remediation":"Upgrade Exim to >= 4.98."},{"product":"Exim","introduced":"4.0.0","fixed":"4.98","cve":"CVE-2024-39929","cvss":9.1,"title":"Exim multiline RFC 2231 filename filter bypass","remediation":"Upgrade Exim to >= 4.98."},{"product":"Postfix","introduced":"3.0.0","fixed":"3.8.4","cve":"CVE-2023-51764","cvss":5.3,"title":"Postfix SMTP smuggling inbound message spoofing","remediation":"Upgrade Postfix to >= 3.8.4 / 3.9.0 and set smtpd_forbid_bare_newline = yes."},{"product":"Dovecot","introduced":"2.2.0","fixed":"2.3.11.3","cve":"CVE-2020-12100","cvss":7.5,"title":"Dovecot MIME parser resource exhaustion DoS","remediation":"Upgrade Dovecot to >= 2.3.21.1."},{"product":"Dovecot","introduced":"2.3.0","fixed":"2.3.19.1","cve":"CVE-2022-30550","cvss":7.8,"title":"Dovecot passdb privilege escalation with similar configurations","remediation":"Upgrade Dovecot to >= 2.3.21.1."},{"product":"MySQL","introduced":"5.5.0","fixed":"5.7.44","cve":"CVE-2023-22084","cvss":4.9,"title":"End-of-Life MySQL 5.x (< 5.7.44) InnoDB & optimizer flaws","remediation":"Migrate MySQL to 8.0.39+ / 8.4 LTS and bind to 127.0.0.1."},{"product":"MySQL","introduced":"8.0.0","fixed":"8.0.36","cve":"CVE-2024-20960","cvss":6.5,"title":"MySQL 8.0 (< 8.0.36) Server Optimizer/Encryption flaws","remediation":"Upgrade MySQL to >= 8.0.39 and restrict TCP/3306."},{"product":"MySQL","introduced":"8.0.0","fixed":"8.0.39","cve":"CVE-2024-21196","cvss":4.9,"title":"MySQL 8.0 (< 8.0.39) InnoDB crash vulnerability","remediation":"Upgrade MySQL to >= 8.0.39 and bind-address = 127.0.0.1."},{"product":"MariaDB","introduced":"10.0.0","fixed":"10.5.15","cve":"CVE-2022-27376","cvss":7.5,"title":"MariaDB Item_args::walk_args use-after-free DoS","remediation":"Upgrade MariaDB to >= 10.6.19 / 10.11 LTS."},{"product":"MariaDB","introduced":"10.2.0","fixed":"10.6.16","cve":"CVE-2023-5157","cvss":7.5,"title":"MariaDB OpenSSL node crash DoS","remediation":"Upgrade MariaDB to >= 10.6.19 / 10.11 LTS and bind to 127.0.0.1."},{"product":"PostgreSQL","introduced":"12.0","fixed":"12.16","cve":"CVE-2023-39417","cvss":8.8,"title":"PostgreSQL extension script @extowner@ SQL injection","remediation":"Upgrade PostgreSQL to >= 16.5 and bind to localhost."},{"product":"PostgreSQL","introduced":"14.0","fixed":"14.10","cve":"CVE-2023-5869","cvss":8.8,"title":"PostgreSQL array modification integer overflow RCE","remediation":"Upgrade PostgreSQL to >= 14.14 / 16.5."},{"product":"PostgreSQL","introduced":"15.0","fixed":"15.5","cve":"CVE-2023-5869","cvss":8.8,"title":"PostgreSQL 15 array modification integer overflow","remediation":"Upgrade PostgreSQL to >= 15.9 / 16.5."},{"product":"PostgreSQL","introduced":"12.0","fixed":"16.4","cve":"CVE-2024-7348","cvss":8.8,"title":"PostgreSQL pg_dump TOCTOU relation replacement SQL execution","remediation":"Upgrade PostgreSQL to >= 16.5."},{"product":"PostgreSQL","introduced":"12.0","fixed":"16.5","cve":"CVE-2024-10979","cvss":8.8,"title":"PostgreSQL PL/Perl environment variable privilege escalation","remediation":"Upgrade PostgreSQL to >= 16.5 / 17.1."},{"product":"Redis","introduced":"2.6.0","fixed":"6.0.16","cve":"CVE-2021-32675","cvss":7.5,"title":"Redis unauthenticated RESP request DoS","remediation":"Upgrade Redis to >= 7.2.7, bind 127.0.0.1, and enable requirepass."},{"product":"Redis","introduced":"2.6.0","fixed":"6.2.7","cve":"CVE-2022-0543","cvss":10,"title":"Redis Lua sandbox escape arbitrary code execution","remediation":"Upgrade Redis to >= 7.2.7, bind 127.0.0.1, and block TCP/6379."},{"product":"Redis","introduced":"6.0.0","fixed":"7.0.12","cve":"CVE-2023-36824","cvss":7,"title":"Redis command key extraction heap overflow","remediation":"Upgrade Redis to >= 7.2.7 / 7.4.2."},{"product":"Redis","introduced":"7.0.0","fixed":"7.2.2","cve":"CVE-2023-41056","cvss":6.5,"title":"Redis allocator buffer resize integer overflow","remediation":"Upgrade Redis to >= 7.2.7 / 7.4.2."},{"product":"Redis","introduced":"2.6.0","fixed":"7.2.6","cve":"CVE-2024-31449","cvss":7,"title":"Redis Lua bit.tohex stack buffer overflow","remediation":"Upgrade Redis to >= 7.2.7 / 7.4.2."},{"product":"Redis","introduced":"7.0.0","fixed":"7.2.7","cve":"CVE-2024-46981","cvss":7,"title":"Redis Lua garbage-collector use-after-free RCE","remediation":"Upgrade Redis to >= 7.2.7 / 7.4.2 and enforce ACLs."},{"product":"Memcached","introduced":"1.0.0","fixed":"1.6.22","cve":"CVE-2023-46852","cvss":7.5,"title":"Memcached proxy multiget off-by-one buffer overflow","remediation":"Upgrade Memcached to >= 1.6.29, disable UDP, and bind -l 127.0.0.1."},{"product":"MongoDB","introduced":"4.4.0","fixed":"5.0.14","cve":"CVE-2022-48282","cvss":6.5,"title":"MongoDB _configsvrCommitChunkMerge crash DoS","remediation":"Upgrade MongoDB to >= 7.0.14 and set bindIp: 127.0.0.1."},{"product":"MongoDB","introduced":"5.0.0","fixed":"6.0.14","cve":"CVE-2024-1351","cvss":5.9,"title":"MongoDB certificate revocation verification bypass on Linux","remediation":"Upgrade MongoDB to >= 7.0.14."},{"product":"Elasticsearch","introduced":"7.0.0","fixed":"7.17.13","cve":"CVE-2023-31419","cvss":6.5,"title":"Elasticsearch ingest stack overflow DoS","remediation":"Upgrade Elasticsearch to >= 8.15.0 and enable xpack.security."},{"product":"Elasticsearch","introduced":"8.0.0","fixed":"8.14.2","cve":"CVE-2024-37288","cvss":7.5,"title":"Elasticsearch YAML parsing crash DoS","remediation":"Upgrade Elasticsearch to >= 8.15.0."},{"product":"Grafana","introduced":"8.0.0","fixed":"8.3.1","cve":"CVE-2021-43798","cvss":7.5,"title":"Grafana unauthenticated plugin asset path traversal","remediation":"Upgrade Grafana immediately to >= 11.2.2."},{"product":"Grafana","introduced":"8.0.0","fixed":"9.2.4","cve":"CVE-2022-39328","cvss":9.8,"title":"Grafana authentication middleware race condition privilege escalation","remediation":"Upgrade Grafana to >= 11.2.2."},{"product":"Grafana","introduced":"9.0.0","fixed":"10.0.1","cve":"CVE-2023-3128","cvss":9.4,"title":"Grafana Azure AD OAuth account takeover","remediation":"Upgrade Grafana to >= 11.2.2."},{"product":"Grafana","introduced":"11.0.0","fixed":"11.2.2","cve":"CVE-2024-9264","cvss":9.9,"title":"Grafana DuckDB SQL expression command injection & file read","remediation":"Upgrade Grafana immediately to >= 11.2.2."},{"product":"Jenkins","introduced":"2.0","fixed":"2.442","cve":"CVE-2024-23897","cvss":9.8,"title":"Jenkins args4j CLI `@` arbitrary file read RCE","remediation":"Upgrade Jenkins immediately to >= 2.442 / LTS 2.426.3."},{"product":"Jenkins","introduced":"2.442","fixed":"2.471","cve":"CVE-2024-43044","cvss":8.8,"title":"Jenkins agent ClassLoader.getResource arbitrary controller file read","remediation":"Upgrade Jenkins to >= 2.471 / LTS 2.452.4."},{"product":"Samba","introduced":"3.5.0","fixed":"4.6.4","cve":"CVE-2017-7494","cvss":9.8,"title":"Samba 'SambaCry' shared library upload RCE","remediation":"Upgrade Samba to >= 4.19.8 and block external TCP/445."},{"product":"Samba","introduced":"4.0.0","fixed":"4.13.17","cve":"CVE-2021-44142","cvss":9.9,"title":"Samba vfs_fruit out-of-bounds heap write root RCE","remediation":"Upgrade Samba to >= 4.19.8."},{"product":"Samba","introduced":"4.0.0","fixed":"4.18.5","cve":"CVE-2023-34966","cvss":7.5,"title":"Samba Spotlight mdsrpc infinite loop DoS","remediation":"Upgrade Samba to >= 4.19.8."},{"product":"RabbitMQ","introduced":"3.8.0","fixed":"3.11.18","cve":"CVE-2023-46118","cvss":6.5,"title":"RabbitMQ HTTP management API oversized body DoS","remediation":"Upgrade RabbitMQ to >= 3.13.6 and restrict port 15672/5672."},{"product":"Mosquitto","introduced":"1.6.0","fixed":"2.0.16","cve":"CVE-2023-28366","cvss":7.5,"title":"Eclipse Mosquitto QoS 2 memory leak DoS","remediation":"Upgrade Mosquitto MQTT broker to >= 2.0.18 and require authentication."},{"product":"Mosquitto","introduced":"2.0.0","fixed":"2.0.18","cve":"CVE-2023-3592","cvss":7.5,"title":"Eclipse Mosquitto blank lines config memory leak","remediation":"Upgrade Mosquitto to >= 2.0.18."},{"product":"OpenSSL","introduced":"1.0.1","fixed":"1.0.1g","cve":"CVE-2014-0160","cvss":7.5,"title":"OpenSSL 'Heartbleed' TLS heartbeat memory disclosure","remediation":"Upgrade OpenSSL immediately to 3.0.15+ / 3.3.2+ and rotate keys."},{"product":"OpenSSL","introduced":"1.1.1","fixed":"1.1.1k","cve":"CVE-2021-3449","cvss":5.9,"title":"OpenSSL TLSv1.2 renegotiation NULL pointer DoS","remediation":"Upgrade OpenSSL to 3.0.15+ / 3.3.2+."},{"product":"OpenSSL","introduced":"3.0.0","fixed":"3.0.7","cve":"CVE-2022-3602","cvss":7.5,"title":"OpenSSL Punycode X.509 stack buffer overflow","remediation":"Upgrade OpenSSL to >= 3.0.15 / 3.3.2."},{"product":"OpenSSL","introduced":"3.0.0","fixed":"3.0.15","cve":"CVE-2024-6119","cvss":7.5,"title":"OpenSSL X.509 name check type confusion DoS","remediation":"Upgrade OpenSSL to >= 3.0.15 / 3.3.2."}],"packages":[{"ecosystem":"PyPI","package":"pyyaml","introduced":null,"fixed":"5.1","cve":"CVE-2017-18342","cvss":9.8,"summary":"Arbitrary Python object instantiation in yaml.load()."},{"ecosystem":"PyPI","package":"pyyaml","introduced":"5.1","fixed":"5.4","cve":"CVE-2020-14343","cvss":9.8,"summary":"Arbitrary code execution in PyYAML full_load / load."},{"ecosystem":"PyPI","package":"requests","introduced":null,"fixed":"2.20.0","cve":"CVE-2018-18074","cvss":7.5,"summary":"Authorization header leaked across HTTPS-to-HTTP->HTTPS redirects."},{"ecosystem":"PyPI","package":"requests","introduced":"2.3.0","fixed":"2.31.0","cve":"CVE-2023-32681","cvss":6.1,"summary":"Proxy-Authorization credentials leaked to destination origin on redirect."},{"ecosystem":"PyPI","package":"requests","introduced":"2.0.0","fixed":"2.32.0","cve":"CVE-2024-35195","cvss":5.6,"summary":"Session verify=False setting persists onto subsequent requests."},{"ecosystem":"PyPI","package":"urllib3","introduced":null,"fixed":"1.24.2","cve":"CVE-2019-11324","cvss":7.5,"summary":"CA certificate verification skipped with custom ssl_context."},{"ecosystem":"PyPI","package":"urllib3","introduced":"1.25.2","fixed":"1.26.5","cve":"CVE-2021-33503","cvss":7.5,"summary":"Catastrophic ReDoS parsing URLs with many @ characters."},{"ecosystem":"PyPI","package":"urllib3","introduced":"1.25.0","fixed":"1.26.17","cve":"CVE-2023-43804","cvss":8.1,"summary":"Cookie HTTP header not stripped during cross-origin redirects."},{"ecosystem":"PyPI","package":"urllib3","introduced":"1.25.0","fixed":"1.26.18","cve":"CVE-2023-45803","cvss":4.2,"summary":"Request body not stripped on HTTP redirect after method change."},{"ecosystem":"PyPI","package":"urllib3","introduced":"2.0.0","fixed":"2.0.7","cve":"CVE-2023-45803","cvss":4.2,"summary":"Request body not stripped on HTTP redirect after method change."},{"ecosystem":"PyPI","package":"urllib3","introduced":"2.0.0","fixed":"2.2.2","cve":"CVE-2024-37891","cvss":4.4,"summary":"Proxy-Authorization header not stripped on cross-origin redirects."},{"ecosystem":"PyPI","package":"jinja2","introduced":null,"fixed":"2.11.3","cve":"CVE-2020-28493","cvss":5.3,"summary":"ReDoS in Jinja2 urlize filter."},{"ecosystem":"PyPI","package":"jinja2","introduced":"3.0.0","fixed":"3.1.3","cve":"CVE-2024-22195","cvss":6.1,"summary":"XSS via xmlattr filter keys containing whitespace."},{"ecosystem":"PyPI","package":"jinja2","introduced":"3.1.3","fixed":"3.1.4","cve":"CVE-2024-34064","cvss":5.4,"summary":"HTML attribute injection in xmlattr filter."},{"ecosystem":"PyPI","package":"jinja2","introduced":"3.0.0","fixed":"3.1.5","cve":"CVE-2024-56326","cvss":6.8,"summary":"Jinja2 sandbox breakout via indirect str.format execution."},{"ecosystem":"PyPI","package":"jinja2","introduced":"3.0.0","fixed":"3.1.5","cve":"CVE-2024-56201","cvss":6.8,"summary":"Jinja2 sandbox escape via malicious template filename compilation."},{"ecosystem":"PyPI","package":"cryptography","introduced":"35.0.0","fixed":"39.0.1","cve":"CVE-2023-23931","cvss":6.2,"summary":"Cipher.update_into mutates immutable buffer objects."},{"ecosystem":"PyPI","package":"cryptography","introduced":"38.0.0","fixed":"41.0.6","cve":"CVE-2023-49083","cvss":7.5,"summary":"NULL pointer dereference loading PKCS7 certificates."},{"ecosystem":"PyPI","package":"cryptography","introduced":"38.0.0","fixed":"42.0.0","cve":"CVE-2023-50782","cvss":7.5,"summary":"Bleichenbacher timing side-channel in RSA PKCS#1 v1.5 decryption."},{"ecosystem":"PyPI","package":"cryptography","introduced":"42.0.0","fixed":"42.0.4","cve":"CVE-2024-26130","cvss":7.5,"summary":"NULL pointer dereference in PKCS12 serialization."},{"ecosystem":"PyPI","package":"cryptography","introduced":"40.0.0","fixed":"43.0.1","cve":"CVE-2024-6119","cvss":7.5,"summary":"Bundled OpenSSL X.509 name check type confusion DoS."},{"ecosystem":"PyPI","package":"django","introduced":"2.2.0","fixed":"3.2.15","cve":"CVE-2022-36359","cvss":8.8,"summary":"Reflected file download via Content-Disposition filename."},{"ecosystem":"PyPI","package":"django","introduced":"3.2.0","fixed":"4.1.7","cve":"CVE-2023-24580","cvss":7.5,"summary":"Multipart file upload DoS via excessive part headers."},{"ecosystem":"PyPI","package":"django","introduced":"3.2.0","fixed":"4.2.3","cve":"CVE-2023-36053","cvss":7.5,"summary":"ReDoS in EmailValidator and URLValidator."},{"ecosystem":"PyPI","package":"django","introduced":"3.2.0","fixed":"4.2.11","cve":"CVE-2024-27351","cvss":7.5,"summary":"ReDoS in django.utils.text.Truncator.words()."},{"ecosystem":"PyPI","package":"django","introduced":"4.2.0","fixed":"4.2.14","cve":"CVE-2024-39614","cvss":7.5,"summary":"get_supported_language_variant DoS with overly long Accept-Language."},{"ecosystem":"PyPI","package":"django","introduced":"4.2.0","fixed":"4.2.15","cve":"CVE-2024-42005","cvss":9.8,"summary":"SQL injection in QuerySet.values() and values_list()."},{"ecosystem":"PyPI","package":"django","introduced":"5.0.0","fixed":"5.0.8","cve":"CVE-2024-42005","cvss":9.8,"summary":"SQL injection in QuerySet.values() and values_list()."},{"ecosystem":"PyPI","package":"django","introduced":"4.2.0","fixed":"4.2.16","cve":"CVE-2024-45230","cvss":7.5,"summary":"urlize / urlizetrunc ReDoS on large inputs."},{"ecosystem":"PyPI","package":"django","introduced":"4.2.0","fixed":"4.2.18","cve":"CVE-2024-56374","cvss":7.5,"summary":"IPv6 validation DoS via lack of upper bound length check."},{"ecosystem":"PyPI","package":"flask","introduced":null,"fixed":"2.2.5","cve":"CVE-2023-30861","cvss":7.5,"summary":"Permanent session cookie disclosure behind caching proxies."},{"ecosystem":"PyPI","package":"flask","introduced":"2.3.0","fixed":"2.3.2","cve":"CVE-2023-30861","cvss":7.5,"summary":"Permanent session cookie disclosure behind caching proxies."},{"ecosystem":"PyPI","package":"werkzeug","introduced":null,"fixed":"2.2.3","cve":"CVE-2023-25577","cvss":7.5,"summary":"Unbounded multipart parts resource exhaustion DoS."},{"ecosystem":"PyPI","package":"werkzeug","introduced":"2.3.0","fixed":"3.0.3","cve":"CVE-2024-34069","cvss":7.5,"summary":"Debugger cross-origin RCE via crafted domain."},{"ecosystem":"PyPI","package":"werkzeug","introduced":"3.0.0","fixed":"3.0.6","cve":"CVE-2024-49767","cvss":7.5,"summary":"Multipart parser memory exhaustion."},{"ecosystem":"PyPI","package":"pillow","introduced":null,"fixed":"9.3.0","cve":"CVE-2022-45198","cvss":7.5,"summary":"Decompression bomb DoS via crafted GIF samples."},{"ecosystem":"PyPI","package":"pillow","introduced":"9.0.0","fixed":"10.0.1","cve":"CVE-2023-4863","cvss":8.8,"summary":"Heap buffer overflow in bundled libwebp Huffman table."},{"ecosystem":"PyPI","package":"pillow","introduced":"10.0.0","fixed":"10.2.0","cve":"CVE-2023-50447","cvss":8.1,"summary":"Arbitrary code execution in PIL.ImageMath.eval environment parameter."},{"ecosystem":"PyPI","package":"pillow","introduced":"10.2.0","fixed":"10.3.0","cve":"CVE-2024-28219","cvss":6.5,"summary":"Buffer overflow in _imagingcms.c string copy."},{"ecosystem":"PyPI","package":"fastapi","introduced":null,"fixed":"0.65.2","cve":"CVE-2021-32677","cvss":6.8,"summary":"CSRF via Content-Type text/plain JSON body parsing."},{"ecosystem":"PyPI","package":"fastapi","introduced":"0.66.0","fixed":"0.109.1","cve":"CVE-2024-24762","cvss":7.5,"summary":"Content-Type header ReDoS via multipart parsing."},{"ecosystem":"PyPI","package":"starlette","introduced":"0.13.0","fixed":"0.27.0","cve":"CVE-2023-29159","cvss":7.5,"summary":"Directory traversal in StaticFiles."},{"ecosystem":"PyPI","package":"starlette","introduced":"0.28.0","fixed":"0.40.0","cve":"CVE-2024-47874","cvss":8.7,"summary":"Multipart parser DoS on unbounded form fields."},{"ecosystem":"PyPI","package":"python-multipart","introduced":null,"fixed":"0.0.7","cve":"CVE-2024-24762","cvss":7.5,"summary":"Content-Type header ReDoS."},{"ecosystem":"PyPI","package":"python-multipart","introduced":"0.0.7","fixed":"0.0.18","cve":"CVE-2024-53981","cvss":7.5,"summary":"Boundary trailing/leading data CPU exhaustion DoS."},{"ecosystem":"PyPI","package":"aiohttp","introduced":"3.0.0","fixed":"3.9.0","cve":"CVE-2023-49081","cvss":5.3,"summary":"CRLF injection in ClientSession HTTP version header."},{"ecosystem":"PyPI","package":"aiohttp","introduced":"3.0.0","fixed":"3.9.2","cve":"CVE-2024-23334","cvss":7.5,"summary":"Path traversal in static routes when follow_symlinks=True."},{"ecosystem":"PyPI","package":"aiohttp","introduced":"3.9.2","fixed":"3.9.4","cve":"CVE-2024-27306","cvss":6.1,"summary":"Reflected XSS in static directory index generation."},{"ecosystem":"PyPI","package":"aiohttp","introduced":"3.9.0","fixed":"3.10.2","cve":"CVE-2024-42367","cvss":5.3,"summary":"Symlink traversal reading compressed static variants."},{"ecosystem":"PyPI","package":"aiohttp","introduced":"3.10.0","fixed":"3.10.11","cve":"CVE-2024-52304","cvss":7.5,"summary":"HTTP request smuggling parsing chunk extensions."},{"ecosystem":"PyPI","package":"tornado","introduced":null,"fixed":"6.3.2","cve":"CVE-2023-28370","cvss":5.4,"summary":"Open redirect via multiple leading slashes."},{"ecosystem":"PyPI","package":"tornado","introduced":"6.0.0","fixed":"6.4.1","cve":"CVE-2024-35197","cvss":7.5,"summary":"CRLF header injection in curl_httpclient."},{"ecosystem":"PyPI","package":"tornado","introduced":"6.0.0","fixed":"6.4.2","cve":"CVE-2024-52804","cvss":7.5,"summary":"Quadratic CPU exhaustion parsing malformed HTTP cookies."},{"ecosystem":"PyPI","package":"sqlalchemy","introduced":null,"fixed":"1.3.0","cve":"CVE-2019-7164","cvss":9.8,"summary":"SQL injection via order_by / group_by string coercion."},{"ecosystem":"PyPI","package":"paramiko","introduced":null,"fixed":"2.10.1","cve":"CVE-2022-24302","cvss":5.9,"summary":"TOCTOU race condition writing private key files."},{"ecosystem":"PyPI","package":"paramiko","introduced":"2.0.0","fixed":"3.4.0","cve":"CVE-2023-48795","cvss":5.9,"summary":"Terrapin SSH prefix truncation vulnerability."},{"ecosystem":"PyPI","package":"pyjwt","introduced":"1.5.0","fixed":"2.4.0","cve":"CVE-2022-29217","cvss":7.4,"summary":"Algorithm confusion key-spoofing bypass in PyJWT."},{"ecosystem":"PyPI","package":"python-jose","introduced":null,"fixed":"3.4.0","cve":"CVE-2024-33663","cvss":9.3,"summary":"Algorithm confusion with OpenSSH ECDSA keys in python-jose."},{"ecosystem":"PyPI","package":"python-jose","introduced":null,"fixed":"3.4.0","cve":"CVE-2024-33664","cvss":5.3,"summary":"JWE decompression bomb DoS in python-jose."},{"ecosystem":"PyPI","package":"lxml","introduced":null,"fixed":"4.6.5","cve":"CVE-2021-43818","cvss":7.1,"summary":"lxml HTML Cleaner bypass allowing SVG/math script XSS."},{"ecosystem":"PyPI","package":"lxml","introduced":"4.6.5","fixed":"4.9.1","cve":"CVE-2022-2309","cvss":5.3,"summary":"NULL pointer dereference in iterwalk."},{"ecosystem":"PyPI","package":"celery","introduced":null,"fixed":"5.2.2","cve":"CVE-2021-23727","cvss":7.5,"summary":"Stored command injection via result backend metadata."},{"ecosystem":"PyPI","package":"gunicorn","introduced":null,"fixed":"22.0.0","cve":"CVE-2024-1135","cvss":7.5,"summary":"HTTP request smuggling via Transfer-Encoding."},{"ecosystem":"PyPI","package":"gunicorn","introduced":"22.0.0","fixed":"23.0.0","cve":"CVE-2024-6827","cvss":7.5,"summary":"RFC header validation bypass request smuggling."},{"ecosystem":"PyPI","package":"waitress","introduced":null,"fixed":"2.1.1","cve":"CVE-2022-24761","cvss":9.8,"summary":"HTTP request smuggling in chunked/Content-Length parsing."},{"ecosystem":"PyPI","package":"waitress","introduced":"2.1.1","fixed":"3.0.1","cve":"CVE-2024-49769","cvss":7.5,"summary":"Remote socket close race condition DoS."},{"ecosystem":"PyPI","package":"twisted","introduced":null,"fixed":"22.4.0","cve":"CVE-2022-24801","cvss":8.1,"summary":"HTTP/1.1 request smuggling in Twisted Web."},{"ecosystem":"PyPI","package":"twisted","introduced":"22.4.0","fixed":"24.7.0","cve":"CVE-2024-41671","cvss":7.5,"summary":"Pipelined HTTP response order corruption."},{"ecosystem":"PyPI","package":"certifi","introduced":null,"fixed":"2023.7.22","cve":"CVE-2023-37920","cvss":7.5,"summary":"Untrusted e-Tugra root CA removal."},{"ecosystem":"PyPI","package":"certifi","introduced":"2023.7.22","fixed":"2024.7.4","cve":"CVE-2024-39689","cvss":7.5,"summary":"GLOBALTRUST root certificate trust removal."},{"ecosystem":"PyPI","package":"setuptools","introduced":null,"fixed":"65.5.1","cve":"CVE-2022-40897","cvss":5.9,"summary":"ReDoS in package_index HTML link fetching."},{"ecosystem":"PyPI","package":"setuptools","introduced":"65.5.1","fixed":"70.0.0","cve":"CVE-2024-6345","cvss":8.8,"summary":"Remote code execution in package_index VCS download functions."},{"ecosystem":"PyPI","package":"pip","introduced":null,"fixed":"23.3","cve":"CVE-2023-5752","cvss":5.5,"summary":"Mercurial VCS option injection during pip install."},{"ecosystem":"PyPI","package":"numpy","introduced":null,"fixed":"1.22.0","cve":"CVE-2021-41496","cvss":5.5,"summary":"Buffer overflow in array_from_pyobj."},{"ecosystem":"PyPI","package":"scipy","introduced":null,"fixed":"1.10.0","cve":"CVE-2023-25399","cvss":5.5,"summary":"Refcounting issue in Py_FindObjects."},{"ecosystem":"PyPI","package":"scrapy","introduced":null,"fixed":"2.11.1","cve":"CVE-2024-1892","cvss":7.5,"summary":"ReDoS in XMLFeedSpider and SitemapSpider."},{"ecosystem":"PyPI","package":"black","introduced":null,"fixed":"24.3.0","cve":"CVE-2024-21503","cvss":5.3,"summary":"ReDoS formatting docstrings with leading tabs."},{"ecosystem":"PyPI","package":"idna","introduced":null,"fixed":"3.7","cve":"CVE-2024-3651","cvss":7.5,"summary":"Quadratic CPU resource consumption in idna.encode()."},{"ecosystem":"PyPI","package":"zipp","introduced":null,"fixed":"3.19.1","cve":"CVE-2024-5569","cvss":6.2,"summary":"Infinite loop DoS parsing crafted zip archives."},{"ecosystem":"PyPI","package":"sqlparse","introduced":null,"fixed":"0.5.0","cve":"CVE-2024-4340","cvss":7.5,"summary":"Uncontrolled recursion DoS in sqlparse.parse()."},{"ecosystem":"PyPI","package":"dnspython","introduced":null,"fixed":"2.6.1","cve":"CVE-2023-29483","cvss":5.9,"summary":"Tudoor DNS resolver DoS."},{"ecosystem":"PyPI","package":"orjson","introduced":null,"fixed":"3.9.15","cve":"CVE-2024-27454","cvss":7.5,"summary":"Unbounded recursion crash parsing deeply nested JSON."},{"ecosystem":"PyPI","package":"pydantic","introduced":"2.0.0","fixed":"2.4.0","cve":"CVE-2024-3772","cvss":5.3,"summary":"ReDoS validating email/URL string patterns."},{"ecosystem":"PyPI","package":"gradio","introduced":"4.0.0","fixed":"4.19.2","cve":"CVE-2024-1561","cvss":7.5,"summary":"Arbitrary local file read via component file routing."},{"ecosystem":"PyPI","package":"gradio","introduced":"4.0.0","fixed":"4.44.0","cve":"CVE-2024-47167","cvss":7.5,"summary":"SSRF & path traversal in Gradio file upload handling."},{"ecosystem":"PyPI","package":"langchain","introduced":null,"fixed":"0.0.312","cve":"CVE-2023-44467","cvss":9.8,"summary":"PALChain Python prompt code execution."},{"ecosystem":"PyPI","package":"langchain-core","introduced":"0.1.0","fixed":"0.1.53","cve":"CVE-2024-3571","cvss":6.5,"summary":"XML External Entity (XXE) injection in OutputParser."},{"ecosystem":"npm","package":"lodash","introduced":null,"fixed":"4.17.19","cve":"CVE-2020-8203","cvss":7.4,"summary":"Prototype pollution in zipObjectDeep."},{"ecosystem":"npm","package":"lodash","introduced":null,"fixed":"4.17.21","cve":"CVE-2021-23337","cvss":7.2,"summary":"Command injection via template function options.variable."},{"ecosystem":"npm","package":"lodash","introduced":null,"fixed":"4.17.21","cve":"CVE-2020-28500","cvss":5.3,"summary":"ReDoS in lodash toNumber / trim."},{"ecosystem":"npm","package":"axios","introduced":null,"fixed":"0.21.2","cve":"CVE-2021-3749","cvss":7.5,"summary":"ReDoS in axios trim function."},{"ecosystem":"npm","package":"axios","introduced":"0.8.1","fixed":"1.6.0","cve":"CVE-2023-45857","cvss":6.5,"summary":"XSRF-TOKEN cookie leaked in cross-site requests."},{"ecosystem":"npm","package":"axios","introduced":"1.3.2","fixed":"1.7.4","cve":"CVE-2024-39338","cvss":7.5,"summary":"Server-Side Request Forgery via path-relative URLs."},{"ecosystem":"npm","package":"express","introduced":null,"fixed":"4.19.2","cve":"CVE-2024-29041","cvss":6.1,"summary":"Open redirect bypass via malformed URLs in res.location."},{"ecosystem":"npm","package":"express","introduced":"4.0.0","fixed":"4.20.0","cve":"CVE-2024-43796","cvss":5,"summary":"DOM XSS via untrusted input in res.redirect()."},{"ecosystem":"npm","package":"body-parser","introduced":null,"fixed":"1.20.3","cve":"CVE-2024-45590","cvss":7.5,"summary":"Denial of service when URL encoding is enabled."},{"ecosystem":"npm","package":"send","introduced":null,"fixed":"0.19.0","cve":"CVE-2024-43799","cvss":5,"summary":"XSS via template execution in redirect path."},{"ecosystem":"npm","package":"serve-static","introduced":null,"fixed":"1.16.0","cve":"CVE-2024-43800","cvss":5,"summary":"XSS via untrusted redirect path in serve-static."},{"ecosystem":"npm","package":"cookie","introduced":null,"fixed":"0.7.0","cve":"CVE-2024-47764","cvss":5.3,"summary":"Out-of-bounds characters accepted in cookie name/path/domain."},{"ecosystem":"npm","package":"path-to-regexp","introduced":"0.1.0","fixed":"0.1.10","cve":"CVE-2024-45296","cvss":7.5,"summary":"Backtracking ReDoS in generated route regexes."},{"ecosystem":"npm","package":"path-to-regexp","introduced":"1.0.0","fixed":"1.9.0","cve":"CVE-2024-52798","cvss":7.5,"summary":"Unpatched ReDoS pattern in route matching."},{"ecosystem":"npm","package":"qs","introduced":"6.5.0","fixed":"6.5.3","cve":"CVE-2022-24999","cvss":7.5,"summary":"Prototype pollution via __proto__ keys in query string."},{"ecosystem":"npm","package":"next","introduced":"13.4.0","fixed":"14.1.1","cve":"CVE-2024-34351","cvss":7.5,"summary":"SSRF in Next.js Server Actions Host header redirect."},{"ecosystem":"npm","package":"next","introduced":"13.5.1","fixed":"14.2.10","cve":"CVE-2024-46982","cvss":7.5,"summary":"Cache poisoning of dynamic SSR routes in Pages Router."},{"ecosystem":"npm","package":"next","introduced":"14.0.0","fixed":"14.2.7","cve":"CVE-2024-45047","cvss":5.3,"summary":"Image optimization cache key confusion."},{"ecosystem":"npm","package":"next","introduced":"14.0.0","fixed":"14.2.21","cve":"CVE-2024-56332","cvss":5.3,"summary":"Denial of service in Server Actions."},{"ecosystem":"npm","package":"next","introduced":"13.0.0","fixed":"14.2.25","cve":"CVE-2025-29927","cvss":9.1,"summary":"Critical Next.js Middleware authorization bypass via x-middleware-subrequest."},{"ecosystem":"npm","package":"next","introduced":"15.0.0","fixed":"15.2.3","cve":"CVE-2025-29927","cvss":9.1,"summary":"Critical Next.js 15 Middleware authorization bypass via x-middleware-subrequest."},{"ecosystem":"npm","package":"jsonwebtoken","introduced":null,"fixed":"9.0.0","cve":"CVE-2022-23529","cvss":7.6,"summary":"RCE via malicious secretOrPublicKey toString override."},{"ecosystem":"npm","package":"jsonwebtoken","introduced":null,"fixed":"9.0.0","cve":"CVE-2022-23540","cvss":6.4,"summary":"Insecure default algorithm validation in jwt.verify."},{"ecosystem":"npm","package":"ws","introduced":"7.0.0","fixed":"7.4.6","cve":"CVE-2021-32640","cvss":7.5,"summary":"ReDoS parsing Sec-WebSocket-Protocol header."},{"ecosystem":"npm","package":"ws","introduced":"7.0.0","fixed":"7.5.10","cve":"CVE-2024-37890","cvss":7.5,"summary":"Uncaught TypeError DoS when HTTP headers exceed maxHeadersCount."},{"ecosystem":"npm","package":"ws","introduced":"8.0.0","fixed":"8.17.1","cve":"CVE-2024-37890","cvss":7.5,"summary":"Uncaught TypeError DoS when HTTP headers exceed maxHeadersCount."},{"ecosystem":"npm","package":"socket.io","introduced":"4.0.0","fixed":"4.6.2","cve":"CVE-2023-32695","cvss":7.5,"summary":"Uncaught exception crash on malformed packet."},{"ecosystem":"npm","package":"engine.io","introduced":"6.0.0","fixed":"6.4.2","cve":"CVE-2023-31125","cvss":5.3,"summary":"Memory exhaustion DoS in WebSocket packet handling."},{"ecosystem":"npm","package":"semver","introduced":null,"fixed":"7.5.2","cve":"CVE-2022-25883","cvss":7.5,"summary":"ReDoS in semver.Range whitespace handling."},{"ecosystem":"npm","package":"minimist","introduced":null,"fixed":"1.2.6","cve":"CVE-2021-44906","cvss":9.8,"summary":"Prototype pollution in setKey CLI parser."},{"ecosystem":"npm","package":"yargs-parser","introduced":null,"fixed":"13.1.2","cve":"CVE-2020-7608","cvss":5.3,"summary":"Prototype pollution in argument parser."},{"ecosystem":"npm","package":"tar","introduced":null,"fixed":"6.1.11","cve":"CVE-2021-37713","cvss":8.6,"summary":"Arbitrary file creation/overwrite via symlink path traversal."},{"ecosystem":"npm","package":"tar","introduced":"6.0.0","fixed":"6.2.1","cve":"CVE-2024-28863","cvss":6.5,"summary":"DoS via deeply nested tar folder structures."},{"ecosystem":"npm","package":"vite","introduced":"4.0.0","fixed":"4.5.3","cve":"CVE-2024-23331","cvss":7.5,"summary":"Case-insensitive fs.deny bypass on Windows/macOS."},{"ecosystem":"npm","package":"vite","introduced":"5.0.0","fixed":"5.2.6","cve":"CVE-2024-31207","cvss":5.3,"summary":"Dev server fs.deny bypass via glob pattern."},{"ecosystem":"npm","package":"vite","introduced":"5.0.0","fixed":"5.4.6","cve":"CVE-2024-45811","cvss":6.5,"summary":"Import `?raw` fs.deny path traversal."},{"ecosystem":"npm","package":"vite","introduced":"5.0.0","fixed":"5.4.15","cve":"CVE-2025-30208","cvss":5.3,"summary":"Arbitrary file read via `?raw??` query suffix in Vite dev server."},{"ecosystem":"npm","package":"webpack","introduced":"5.0.0","fixed":"5.76.0","cve":"CVE-2023-28154","cvss":9.8,"summary":"Cross-realm object access in ImportParserPlugin."},{"ecosystem":"npm","package":"webpack","introduced":"5.0.0","fixed":"5.94.0","cve":"CVE-2024-43788","cvss":6.1,"summary":"DOM Clobbering XSS in Webpack AutoPublicPathRuntimeModule."},{"ecosystem":"npm","package":"rollup","introduced":"4.0.0","fixed":"4.22.4","cve":"CVE-2024-47068","cvss":6.1,"summary":"DOM Clobbering XSS in bundled `import.meta.url` scripts."},{"ecosystem":"npm","package":"postcss","introduced":"7.0.0","fixed":"8.4.31","cve":"CVE-2023-44270","cvss":5.3,"summary":"Line return parsing discrepancy in CSS comments."},{"ecosystem":"npm","package":"braces","introduced":null,"fixed":"3.0.3","cve":"CVE-2024-4068","cvss":7.5,"summary":"Memory exhaustion ReDoS in braces range expansion."},{"ecosystem":"npm","package":"micromatch","introduced":null,"fixed":"4.0.8","cve":"CVE-2024-4067","cvss":5.3,"summary":"ReDoS in micromatch pattern matching."},{"ecosystem":"npm","package":"cross-spawn","introduced":null,"fixed":"7.0.5","cve":"CVE-2024-21538","cvss":7.7,"summary":"Regular Expression DoS in argument escaping."},{"ecosystem":"npm","package":"tough-cookie","introduced":null,"fixed":"4.1.3","cve":"CVE-2023-26136","cvss":6.5,"summary":"Prototype pollution in CookieJar memstore."},{"ecosystem":"npm","package":"word-wrap","introduced":null,"fixed":"1.2.4","cve":"CVE-2023-26115","cvss":5.3,"summary":"ReDoS in word-wrap string wrapping."},{"ecosystem":"npm","package":"xml2js","introduced":null,"fixed":"0.5.0","cve":"CVE-2023-0842","cvss":5.3,"summary":"Prototype pollution via crafted XML tag names."},{"ecosystem":"npm","package":"follow-redirects","introduced":null,"fixed":"1.15.4","cve":"CVE-2023-26159","cvss":6.1,"summary":"Improper URL validation open redirect."},{"ecosystem":"npm","package":"follow-redirects","introduced":"1.15.4","fixed":"1.15.6","cve":"CVE-2024-28849","cvss":6.5,"summary":"Proxy-Authorization header kept across cross-domain redirects."},{"ecosystem":"npm","package":"undici","introduced":"5.0.0","fixed":"5.28.4","cve":"CVE-2024-30260","cvss":5.9,"summary":"Authorization header not cleared on cross-origin redirect."},{"ecosystem":"npm","package":"undici","introduced":"6.0.0","fixed":"6.19.2","cve":"CVE-2024-30261","cvss":5.4,"summary":"Fetch integrity check bypass in undici."},{"ecosystem":"npm","package":"node-fetch","introduced":null,"fixed":"2.6.7","cve":"CVE-2022-0235","cvss":6.1,"summary":"Sensitive cookie/auth headers forwarded to third-party redirect."},{"ecosystem":"npm","package":"got","introduced":null,"fixed":"11.8.5","cve":"CVE-2022-33987","cvss":5.3,"summary":"Redirect to UNIX socket SSRF bypass."},{"ecosystem":"npm","package":"ejs","introduced":null,"fixed":"3.1.7","cve":"CVE-2022-29078","cvss":9.8,"summary":"Server-side template injection RCE via outputFunctionName."},{"ecosystem":"npm","package":"ejs","introduced":"3.1.7","fixed":"3.1.10","cve":"CVE-2024-33883","cvss":6.5,"summary":"Prototype pollution DoS via client options."},{"ecosystem":"npm","package":"handlebars","introduced":null,"fixed":"4.7.7","cve":"CVE-2021-23369","cvss":9.8,"summary":"Remote code execution compiling untrusted templates."},{"ecosystem":"npm","package":"pug","introduced":null,"fixed":"3.0.1","cve":"CVE-2021-21353","cvss":7.4,"summary":"Remote code execution via pretty option."},{"ecosystem":"npm","package":"marked","introduced":null,"fixed":"4.0.10","cve":"CVE-2022-21680","cvss":7.5,"summary":"Catastrophic ReDoS in block.def markdown link reference."},{"ecosystem":"npm","package":"dompurify","introduced":null,"fixed":"3.0.9","cve":"CVE-2024-45801","cvss":7.3,"summary":"Prototype pollution / depth nesting bypass in DOMPurify."},{"ecosystem":"npm","package":"dompurify","introduced":"3.1.0","fixed":"3.1.3","cve":"CVE-2024-48910","cvss":7.3,"summary":"mXSS DOM clobbering bypass in DOMPurify."},{"ecosystem":"npm","package":"serialize-javascript","introduced":null,"fixed":"3.1.0","cve":"CVE-2020-7660","cvss":8.1,"summary":"Arbitrary code injection serializing RegExp/Date objects."},{"ecosystem":"npm","package":"shell-quote","introduced":null,"fixed":"1.7.3","cve":"CVE-2021-42740","cvss":9.8,"summary":"Command injection via improperly escaped Windows drive characters."},{"ecosystem":"npm","package":"ip","introduced":null,"fixed":"2.0.1","cve":"CVE-2024-29415","cvss":8.1,"summary":"isPublic SSRF bypass with octal/hex IPv4 representations."},{"ecosystem":"npm","package":"nanoid","introduced":"4.0.0","fixed":"5.0.9","cve":"CVE-2024-55565","cvss":4.3,"summary":"Predictable sub-millisecond non-secure ID generation."},{"ecosystem":"npm","package":"@babel/traverse","introduced":null,"fixed":"7.23.2","cve":"CVE-2023-45133","cvss":9.3,"summary":"Arbitrary code execution evaluating malicious AST paths."}]}
+{
+  "schema_version": "1.1.0",
+  "description": "AegisScan built-in curated CVE database (supplemented online by live NIST NVD v2.0 CPE API & OSV.dev Batch API).",
+  "network_services": [
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "6.9",
+      "cve": "CVE-2015-5600",
+      "cvss": 8.5,
+      "title": "OpenSSH MaxAuthTries keyboard-interactive brute-force bypass",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1 and disable KbdInteractiveAuthentication."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "5.4",
+      "fixed": "7.1p2",
+      "cve": "CVE-2016-0777",
+      "cvss": 6.5,
+      "title": "OpenSSH roaming client buffer information leak",
+      "remediation": "Upgrade OpenSSH and set UseRoaming no."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "7.2p2",
+      "cve": "CVE-2016-3115",
+      "cvss": 6.4,
+      "title": "OpenSSH X11 forwarding xauth CRLF injection",
+      "remediation": "Upgrade OpenSSH and set X11Forwarding no in sshd_config."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "7.3",
+      "cve": "CVE-2016-6210",
+      "cvss": 5.9,
+      "title": "OpenSSH password timing side-channel user enumeration",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1 and disable PasswordAuthentication."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "7.4",
+      "cve": "CVE-2016-10009",
+      "cvss": 7.5,
+      "title": "OpenSSH ssh-agent untrusted PKCS#11 library loading RCE",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1 and disable agent forwarding."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "7.4",
+      "cve": "CVE-2016-10012",
+      "cvss": 7.8,
+      "title": "OpenSSH pre-authentication compression bounds check privilege escalation",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "7.8",
+      "cve": "CVE-2018-15473",
+      "cvss": 5.3,
+      "title": "OpenSSH malformed authentication packet user enumeration",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1 and restrict TCP/22 via firewall."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "7.9",
+      "cve": "CVE-2018-20685",
+      "cvss": 5.3,
+      "title": "OpenSSH scp client directory permission modification",
+      "remediation": "Upgrade OpenSSH and prefer SFTP over scp."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "8.0",
+      "cve": "CVE-2019-6111",
+      "cvss": 5.9,
+      "title": "OpenSSH scp arbitrary file overwrite via crafted server filename",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "8.4",
+      "cve": "CVE-2020-15778",
+      "cvss": 7.8,
+      "title": "OpenSSH scp shell metacharacter command injection",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1 and use SFTP."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "8.2",
+      "fixed": "8.5",
+      "cve": "CVE-2021-28041",
+      "cvss": 7.1,
+      "title": "OpenSSH ssh-agent double-free memory corruption",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "6.2",
+      "fixed": "8.8",
+      "cve": "CVE-2021-41617",
+      "cvss": 7.0,
+      "title": "OpenSSH AuthorizedKeysCommand supplemental group privilege escalation",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "9.2",
+      "cve": "CVE-2023-25136",
+      "cvss": 6.5,
+      "title": "OpenSSH pre-authentication double-free in kex_algorithms",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "9.3p2",
+      "cve": "CVE-2023-38408",
+      "cvss": 9.8,
+      "title": "OpenSSH PKCS#11 forwarded ssh-agent remote code execution",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1 and disable agent forwarding."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "9.6",
+      "cve": "CVE-2023-48795",
+      "cvss": 5.9,
+      "title": "OpenSSH Terrapin SSH binary packet prefix truncation",
+      "remediation": "Upgrade OpenSSH to >= 9.6p1 / 9.8p1."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "1.0",
+      "fixed": "9.6",
+      "cve": "CVE-2023-51385",
+      "cvss": 6.5,
+      "title": "OpenSSH ProxyCommand OS command injection via hostname metacharacters",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "8.5",
+      "fixed": "9.8",
+      "cve": "CVE-2024-6387",
+      "cvss": 8.1,
+      "title": "OpenSSH RegreSSHion unauthenticated signal handler race condition RCE",
+      "remediation": "Upgrade OpenSSH to >= 9.8p1; set LoginGraceTime 0 in sshd_config as interim mitigation."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "9.5",
+      "fixed": "9.8p1",
+      "cve": "CVE-2024-6409",
+      "cvss": 7.0,
+      "title": "OpenSSH privsep child cleanup_exit race condition",
+      "remediation": "Apply vendor OpenSSH 9.8p1+ security update."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "6.8",
+      "fixed": "9.9p2",
+      "cve": "CVE-2025-26465",
+      "cvss": 6.8,
+      "title": "OpenSSH VerifyHostKeyDNS MitM host verification bypass",
+      "remediation": "Upgrade OpenSSH to >= 9.9p2 and set VerifyHostKeyDNS no."
+    },
+    {
+      "product": "OpenSSH",
+      "introduced": "9.5",
+      "fixed": "9.9p2",
+      "cve": "CVE-2025-26466",
+      "cvss": 5.9,
+      "title": "OpenSSH pre-authentication SSH2_MSG_PING memory/CPU DoS",
+      "remediation": "Upgrade OpenSSH to >= 9.9p2 and configure firewall rate-limiting."
+    },
+    {
+      "product": "Dropbear",
+      "introduced": "0.50",
+      "fixed": "2016.74",
+      "cve": "CVE-2016-7406",
+      "cvss": 9.8,
+      "title": "Dropbear SSH format string arbitrary code execution",
+      "remediation": "Upgrade Dropbear SSH to >= 2024.84."
+    },
+    {
+      "product": "Dropbear",
+      "introduced": "2012.55",
+      "fixed": "2020.79",
+      "cve": "CVE-2018-15599",
+      "cvss": 5.3,
+      "title": "Dropbear SSH user enumeration in server-auth",
+      "remediation": "Upgrade Dropbear SSH to >= 2024.84."
+    },
+    {
+      "product": "Dropbear",
+      "introduced": "2012.55",
+      "fixed": "2020.80",
+      "cve": "CVE-2020-36254",
+      "cvss": 7.8,
+      "title": "Dropbear scp mishandled filename arbitrary file write",
+      "remediation": "Upgrade Dropbear SSH to >= 2024.84."
+    },
+    {
+      "product": "Dropbear",
+      "introduced": "2020.79",
+      "fixed": "2024.84",
+      "cve": "CVE-2023-48795",
+      "cvss": 5.9,
+      "title": "Dropbear SSH Terrapin prefix truncation",
+      "remediation": "Upgrade Dropbear SSH to >= 2024.84."
+    },
+    {
+      "product": "vsFTPd",
+      "introduced": "2.3.4",
+      "fixed": "2.3.5",
+      "cve": "CVE-2011-2523",
+      "cvss": 9.8,
+      "title": "vsFTPd 2.3.4 malicious backdoor smiley command execution",
+      "remediation": "Stop vsftpd immediately, block TCP/21, and reinstall vsftpd >= 3.0.3 or migrate to SFTP."
+    },
+    {
+      "product": "vsFTPd",
+      "introduced": "2.0.0",
+      "fixed": "3.0.3",
+      "cve": "CVE-2015-1419",
+      "cvss": 5.3,
+      "title": "vsFTPd deny_file filter bypass",
+      "remediation": "Upgrade vsFTPd to >= 3.0.5 or replace FTP with SFTP."
+    },
+    {
+      "product": "ProFTPD",
+      "introduced": "1.3.2",
+      "fixed": "1.3.3c",
+      "cve": "CVE-2010-4221",
+      "cvss": 9.8,
+      "title": "ProFTPD Telnet IAC stack buffer overflow RCE",
+      "remediation": "Upgrade ProFTPD to >= 1.3.8b and block external TCP/21."
+    },
+    {
+      "product": "ProFTPD",
+      "introduced": "1.3.0",
+      "fixed": "1.3.5a",
+      "cve": "CVE-2015-3306",
+      "cvss": 9.8,
+      "title": "ProFTPD mod_copy unauthenticated SITE CPFR/CPTO arbitrary file copy",
+      "remediation": "Upgrade ProFTPD to >= 1.3.8b and disable mod_copy."
+    },
+    {
+      "product": "ProFTPD",
+      "introduced": "1.3.5",
+      "fixed": "1.3.6c",
+      "cve": "CVE-2019-12815",
+      "cvss": 9.8,
+      "title": "ProFTPD mod_copy arbitrary file copy ignoring ACLs",
+      "remediation": "Upgrade ProFTPD to >= 1.3.8b and disable mod_copy."
+    },
+    {
+      "product": "ProFTPD",
+      "introduced": "1.3.0",
+      "fixed": "1.3.7a",
+      "cve": "CVE-2020-9273",
+      "cvss": 8.8,
+      "title": "ProFTPD response pool use-after-free RCE",
+      "remediation": "Upgrade ProFTPD to >= 1.3.8b."
+    },
+    {
+      "product": "ProFTPD",
+      "introduced": "1.3.6",
+      "fixed": "1.3.8a",
+      "cve": "CVE-2023-51713",
+      "cvss": 7.5,
+      "title": "ProFTPD make_ftp_cmd one-byte out-of-bounds read DoS",
+      "remediation": "Upgrade ProFTPD to >= 1.3.8b."
+    },
+    {
+      "product": "ProFTPD",
+      "introduced": "1.3.6",
+      "fixed": "1.3.8b",
+      "cve": "CVE-2023-48795",
+      "cvss": 5.9,
+      "title": "ProFTPD mod_sftp Terrapin prefix truncation",
+      "remediation": "Upgrade ProFTPD to >= 1.3.8b."
+    },
+    {
+      "product": "Pure-FTPd",
+      "introduced": "1.0.0",
+      "fixed": "1.0.49",
+      "cve": "CVE-2020-9365",
+      "cvss": 7.5,
+      "title": "Pure-FTPd pure_strcmp out-of-bounds read information disclosure",
+      "remediation": "Upgrade Pure-FTPd to >= 1.0.51 and enforce SFTP/FTPS."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.29",
+      "cve": "CVE-2017-9798",
+      "cvss": 7.5,
+      "title": "Apache Optionsbleed memory disclosure in Allow header",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.17",
+      "fixed": "2.4.39",
+      "cve": "CVE-2019-0211",
+      "cvss": 7.8,
+      "title": "Apache MPM local root privilege escalation via scoreboard",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.41",
+      "cve": "CVE-2019-10092",
+      "cvss": 6.1,
+      "title": "Apache mod_proxy error page cross-site scripting",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.42",
+      "cve": "CVE-2020-1927",
+      "cvss": 6.1,
+      "title": "Apache mod_rewrite CRLF open redirect",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.46",
+      "cve": "CVE-2020-11984",
+      "cvss": 9.8,
+      "title": "Apache mod_proxy_uwsgi buffer overflow RCE",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.49",
+      "cve": "CVE-2021-40438",
+      "cvss": 9.0,
+      "title": "Apache mod_proxy Server-Side Request Forgery (SSRF)",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62 and audit mod_proxy."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.49",
+      "fixed": "2.4.51",
+      "cve": "CVE-2021-41773",
+      "cvss": 9.8,
+      "title": "Apache HTTP Server 2.4.49/2.4.50 Path Traversal & CGI RCE",
+      "remediation": "Upgrade Apache to >= 2.4.62, set Require all denied on /, and ServerTokens Prod."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.50",
+      "fixed": "2.4.51",
+      "cve": "CVE-2021-42013",
+      "cvss": 9.8,
+      "title": "Apache 2.4.50 incomplete CVE-2021-41773 path traversal RCE",
+      "remediation": "Upgrade Apache immediately to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.52",
+      "cve": "CVE-2021-44790",
+      "cvss": 9.8,
+      "title": "Apache mod_lua multipart parser heap buffer overflow RCE",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.53",
+      "cve": "CVE-2022-22720",
+      "cvss": 9.8,
+      "title": "Apache HTTP request smuggling via unclosed inbound body",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.54",
+      "cve": "CVE-2022-31813",
+      "cvss": 9.8,
+      "title": "Apache mod_proxy X-Forwarded-* header dropping IP bypass",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.56",
+      "cve": "CVE-2023-25690",
+      "cvss": 9.8,
+      "title": "Apache mod_proxy / RewriteRule HTTP request splitting",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.56",
+      "cve": "CVE-2023-27522",
+      "cvss": 7.5,
+      "title": "Apache mod_proxy_uwsgi HTTP response splitting",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.55",
+      "fixed": "2.4.58",
+      "cve": "CVE-2023-43622",
+      "cvss": 7.5,
+      "title": "Apache mod_http2 initial window 0 DoS",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.17",
+      "fixed": "2.4.59",
+      "cve": "CVE-2024-27316",
+      "cvss": 7.5,
+      "title": "Apache HTTP/2 CONTINUATION frames memory exhaustion DoS",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.60",
+      "cve": "CVE-2024-38474",
+      "cvss": 9.8,
+      "title": "Apache mod_rewrite encoded question-mark substitution RCE/SSRF",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.0",
+      "fixed": "2.4.60",
+      "cve": "CVE-2024-38476",
+      "cvss": 9.8,
+      "title": "Apache backend output header SSRF & local script execution",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "Apache httpd",
+      "introduced": "2.4.60",
+      "fixed": "2.4.62",
+      "cve": "CVE-2024-40725",
+      "cvss": 5.3,
+      "title": "Apache AddType source code disclosure regression",
+      "remediation": "Upgrade Apache HTTP Server to >= 2.4.62."
+    },
+    {
+      "product": "nginx",
+      "introduced": "0.6.18",
+      "fixed": "1.17.7",
+      "cve": "CVE-2019-20372",
+      "cvss": 5.3,
+      "title": "nginx error_page HTTP request smuggling",
+      "remediation": "Upgrade nginx to >= 1.26.2 and set server_tokens off."
+    },
+    {
+      "product": "nginx",
+      "introduced": "0.6.18",
+      "fixed": "1.20.1",
+      "cve": "CVE-2021-23017",
+      "cvss": 7.7,
+      "title": "nginx DNS resolver 1-byte memory overwrite",
+      "remediation": "Upgrade nginx to >= 1.26.2 and set server_tokens off."
+    },
+    {
+      "product": "nginx",
+      "introduced": "1.1.3",
+      "fixed": "1.23.2",
+      "cve": "CVE-2022-41741",
+      "cvss": 7.8,
+      "title": "nginx ngx_http_mp4_module memory corruption",
+      "remediation": "Upgrade nginx to >= 1.26.2."
+    },
+    {
+      "product": "nginx",
+      "introduced": "1.1.3",
+      "fixed": "1.23.2",
+      "cve": "CVE-2022-41742",
+      "cvss": 7.1,
+      "title": "nginx ngx_http_mp4_module worker memory disclosure",
+      "remediation": "Upgrade nginx to >= 1.26.2."
+    },
+    {
+      "product": "nginx",
+      "introduced": "1.19.7",
+      "fixed": "1.25.3",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "nginx HTTP/2 Rapid Reset stream flood DoS",
+      "remediation": "Upgrade nginx to >= 1.26.2."
+    },
+    {
+      "product": "nginx",
+      "introduced": "1.25.0",
+      "fixed": "1.26.1",
+      "cve": "CVE-2024-32760",
+      "cvss": 7.8,
+      "title": "nginx HTTP/3 QUIC buffer overwrite",
+      "remediation": "Upgrade nginx to >= 1.26.2."
+    },
+    {
+      "product": "nginx",
+      "introduced": "1.25.0",
+      "fixed": "1.26.2",
+      "cve": "CVE-2024-7347",
+      "cvss": 5.7,
+      "title": "nginx crafted MP4 worker process crash",
+      "remediation": "Upgrade nginx to >= 1.26.2."
+    },
+    {
+      "product": "OpenResty",
+      "introduced": "1.13.0",
+      "fixed": "1.19.9.1",
+      "cve": "CVE-2021-23017",
+      "cvss": 7.7,
+      "title": "OpenResty bundled nginx DNS resolver memory overwrite",
+      "remediation": "Upgrade OpenResty to >= 1.25.3.2."
+    },
+    {
+      "product": "OpenResty",
+      "introduced": "1.19.0",
+      "fixed": "1.25.3.1",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "OpenResty HTTP/2 Rapid Reset DoS",
+      "remediation": "Upgrade OpenResty to >= 1.25.3.2."
+    },
+    {
+      "product": "lighttpd",
+      "introduced": "1.4.0",
+      "fixed": "1.4.52",
+      "cve": "CVE-2018-19052",
+      "cvss": 7.5,
+      "title": "lighttpd mod_alias path traversal above alias target",
+      "remediation": "Upgrade lighttpd to >= 1.4.76."
+    },
+    {
+      "product": "lighttpd",
+      "introduced": "1.4.40",
+      "fixed": "1.4.67",
+      "cve": "CVE-2022-37797",
+      "cvss": 7.5,
+      "title": "lighttpd mod_wstunnel null pointer crash DoS",
+      "remediation": "Upgrade lighttpd to >= 1.4.76."
+    },
+    {
+      "product": "lighttpd",
+      "introduced": "1.4.56",
+      "fixed": "1.4.72",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "lighttpd HTTP/2 Rapid Reset DoS",
+      "remediation": "Upgrade lighttpd to >= 1.4.76."
+    },
+    {
+      "product": "Caddy",
+      "introduced": "2.0.0",
+      "fixed": "2.7.5",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "Caddy HTTP/2 Rapid Reset DoS",
+      "remediation": "Upgrade Caddy server to >= 2.8.4."
+    },
+    {
+      "product": "Microsoft-IIS",
+      "introduced": "6.0",
+      "fixed": "6.1",
+      "cve": "CVE-2017-7269",
+      "cvss": 9.8,
+      "title": "IIS 6.0 WebDAV ScStoragePathFromUrl buffer overflow RCE",
+      "remediation": "Decommission end-of-life Windows Server 2003 / IIS 6.0 immediately."
+    },
+    {
+      "product": "Microsoft-IIS",
+      "introduced": "7.5",
+      "fixed": "8.0",
+      "cve": "CVE-2015-1635",
+      "cvss": 10.0,
+      "title": "Windows HTTP.sys Range header remote code execution (MS15-034)",
+      "remediation": "Apply Microsoft security updates and migrate off end-of-life IIS 7.5."
+    },
+    {
+      "product": "Apache Tomcat",
+      "introduced": "7.0.0",
+      "fixed": "9.0.31",
+      "cve": "CVE-2020-1938",
+      "cvss": 9.8,
+      "title": "Apache Tomcat 'Ghostcat' AJP file read/inclusion RCE",
+      "remediation": "Upgrade Tomcat to >= 9.0.98 and disable AJP connector on port 8009."
+    },
+    {
+      "product": "Apache Tomcat",
+      "introduced": "9.0.0",
+      "fixed": "9.0.35",
+      "cve": "CVE-2020-9484",
+      "cvss": 7.0,
+      "title": "Apache Tomcat FileStore session deserialization RCE",
+      "remediation": "Upgrade Tomcat to >= 9.0.98 / 10.1.34."
+    },
+    {
+      "product": "Apache Tomcat",
+      "introduced": "8.5.0",
+      "fixed": "9.0.82",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "Apache Tomcat HTTP/2 Rapid Reset DoS",
+      "remediation": "Upgrade Tomcat to >= 9.0.98 / 10.1.34."
+    },
+    {
+      "product": "Apache Tomcat",
+      "introduced": "8.5.0",
+      "fixed": "9.0.83",
+      "cve": "CVE-2023-46589",
+      "cvss": 7.5,
+      "title": "Apache Tomcat trailer header HTTP request smuggling",
+      "remediation": "Upgrade Tomcat to >= 9.0.98 / 10.1.34."
+    },
+    {
+      "product": "Apache Tomcat",
+      "introduced": "9.0.0",
+      "fixed": "9.0.98",
+      "cve": "CVE-2024-50379",
+      "cvss": 9.8,
+      "title": "Apache Tomcat TOCTOU JSP compilation race condition RCE",
+      "remediation": "Upgrade Tomcat to >= 9.0.98 / 10.1.34 and ensure readonly=true."
+    },
+    {
+      "product": "Jetty",
+      "introduced": "9.4.0",
+      "fixed": "9.4.43",
+      "cve": "CVE-2021-34429",
+      "cvss": 5.3,
+      "title": "Eclipse Jetty URI encoding WEB-INF disclosure",
+      "remediation": "Upgrade Eclipse Jetty to >= 12.0.14."
+    },
+    {
+      "product": "Jetty",
+      "introduced": "9.4.0",
+      "fixed": "9.4.53",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "Eclipse Jetty HTTP/2 Rapid Reset DoS",
+      "remediation": "Upgrade Eclipse Jetty to >= 12.0.14."
+    },
+    {
+      "product": "Jetty",
+      "introduced": "9.4.0",
+      "fixed": "11.0.16",
+      "cve": "CVE-2023-36478",
+      "cvss": 7.5,
+      "title": "Eclipse Jetty HPACK integer overflow DoS",
+      "remediation": "Upgrade Eclipse Jetty to >= 12.0.14."
+    },
+    {
+      "product": "Jetty",
+      "introduced": "10.0.0",
+      "fixed": "12.0.12",
+      "cve": "CVE-2024-6763",
+      "cvss": 5.3,
+      "title": "Eclipse Jetty HttpURI authority validation bypass",
+      "remediation": "Upgrade Eclipse Jetty to >= 12.0.14."
+    },
+    {
+      "product": "PHP",
+      "introduced": "7.0.0",
+      "fixed": "7.4.21",
+      "cve": "CVE-2019-11043",
+      "cvss": 9.8,
+      "title": "PHP-FPM env_path_info underflow remote code execution",
+      "remediation": "Upgrade PHP to >= 8.2.20 / 8.3.8 and set expose_php = Off."
+    },
+    {
+      "product": "PHP",
+      "introduced": "8.0.0",
+      "fixed": "8.1.11",
+      "cve": "CVE-2022-31629",
+      "cvss": 6.5,
+      "title": "PHP network cookie injection bypass",
+      "remediation": "Upgrade PHP to >= 8.2.20 / 8.3.8."
+    },
+    {
+      "product": "PHP",
+      "introduced": "8.1.0",
+      "fixed": "8.1.29",
+      "cve": "CVE-2024-4577",
+      "cvss": 9.8,
+      "title": "PHP CGI Windows Best-Fit argument injection RCE",
+      "remediation": "Upgrade PHP to >= 8.1.29 / 8.2.20 / 8.3.8."
+    },
+    {
+      "product": "PHP",
+      "introduced": "8.2.0",
+      "fixed": "8.2.20",
+      "cve": "CVE-2024-4577",
+      "cvss": 9.8,
+      "title": "PHP 8.2 CGI argument injection RCE",
+      "remediation": "Upgrade PHP to >= 8.2.20 / 8.3.8."
+    },
+    {
+      "product": "PHP",
+      "introduced": "8.3.0",
+      "fixed": "8.3.8",
+      "cve": "CVE-2024-4577",
+      "cvss": 9.8,
+      "title": "PHP 8.3 CGI argument injection RCE",
+      "remediation": "Upgrade PHP to >= 8.3.8."
+    },
+    {
+      "product": "Werkzeug",
+      "introduced": "0.1",
+      "fixed": "2.2.3",
+      "cve": "CVE-2023-25577",
+      "cvss": 7.5,
+      "title": "Werkzeug multipart high field count memory exhaustion DoS",
+      "remediation": "Upgrade Werkzeug to >= 3.0.6 and never run dev server in production."
+    },
+    {
+      "product": "Werkzeug",
+      "introduced": "2.3.0",
+      "fixed": "3.0.3",
+      "cve": "CVE-2024-34069",
+      "cvss": 7.5,
+      "title": "Werkzeug debugger cross-origin PIN RCE risk",
+      "remediation": "Upgrade Werkzeug to >= 3.0.6 and disable interactive debugger."
+    },
+    {
+      "product": "Werkzeug",
+      "introduced": "3.0.0",
+      "fixed": "3.0.6",
+      "cve": "CVE-2024-49767",
+      "cvss": 7.5,
+      "title": "Werkzeug multipart resource exhaustion",
+      "remediation": "Upgrade Werkzeug to >= 3.0.6."
+    },
+    {
+      "product": "gunicorn",
+      "introduced": "19.0",
+      "fixed": "22.0.0",
+      "cve": "CVE-2024-1135",
+      "cvss": 7.5,
+      "title": "Gunicorn Transfer-Encoding HTTP request smuggling",
+      "remediation": "Upgrade Gunicorn to >= 23.0.0."
+    },
+    {
+      "product": "gunicorn",
+      "introduced": "20.0",
+      "fixed": "23.0.0",
+      "cve": "CVE-2024-6827",
+      "cvss": 7.5,
+      "title": "Gunicorn RFC header validation request smuggling",
+      "remediation": "Upgrade Gunicorn to >= 23.0.0."
+    },
+    {
+      "product": "Squid",
+      "introduced": "3.0",
+      "fixed": "5.7",
+      "cve": "CVE-2022-41318",
+      "cvss": 8.6,
+      "title": "Squid SSPI NTLM buffer over-read",
+      "remediation": "Upgrade Squid proxy to >= 6.10."
+    },
+    {
+      "product": "Squid",
+      "introduced": "3.0",
+      "fixed": "6.4",
+      "cve": "CVE-2023-46846",
+      "cvss": 8.6,
+      "title": "Squid chunked HTTP request smuggling",
+      "remediation": "Upgrade Squid proxy to >= 6.10 and restrict proxy ACLs."
+    },
+    {
+      "product": "Squid",
+      "introduced": "4.0",
+      "fixed": "6.10",
+      "cve": "CVE-2024-37894",
+      "cvss": 8.2,
+      "title": "Squid ESI Assign heap buffer overflow",
+      "remediation": "Upgrade Squid proxy to >= 6.10."
+    },
+    {
+      "product": "HAProxy",
+      "introduced": "2.0.0",
+      "fixed": "2.4.4",
+      "cve": "CVE-2021-40346",
+      "cvss": 8.6,
+      "title": "HAProxy Content-Length integer overflow HTTP request smuggling",
+      "remediation": "Upgrade HAProxy to >= 2.8.10 / 3.0.4."
+    },
+    {
+      "product": "HAProxy",
+      "introduced": "2.0.0",
+      "fixed": "2.8.2",
+      "cve": "CVE-2023-40225",
+      "cvss": 5.3,
+      "title": "HAProxy empty Content-Length request smuggling",
+      "remediation": "Upgrade HAProxy to >= 2.8.10 / 3.0.4."
+    },
+    {
+      "product": "HAProxy",
+      "introduced": "2.0.0",
+      "fixed": "2.8.4",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "HAProxy HTTP/2 Rapid Reset DoS",
+      "remediation": "Upgrade HAProxy to >= 2.8.10 / 3.0.4."
+    },
+    {
+      "product": "Traefik",
+      "introduced": "2.0.0",
+      "fixed": "2.10.5",
+      "cve": "CVE-2023-44487",
+      "cvss": 7.5,
+      "title": "Traefik HTTP/2 Rapid Reset DoS",
+      "remediation": "Upgrade Traefik to >= 2.11.10 / 3.1.4."
+    },
+    {
+      "product": "Traefik",
+      "introduced": "2.0.0",
+      "fixed": "2.11.2",
+      "cve": "CVE-2024-28869",
+      "cvss": 7.5,
+      "title": "Traefik Content-Length timeout DoS",
+      "remediation": "Upgrade Traefik to >= 2.11.10 / 3.1.4."
+    },
+    {
+      "product": "Exim",
+      "introduced": "4.87",
+      "fixed": "4.92",
+      "cve": "CVE-2019-10149",
+      "cvss": 9.8,
+      "title": "Exim 'Return of the WIZard' deliver_message RCE",
+      "remediation": "Upgrade Exim immediately to >= 4.98."
+    },
+    {
+      "product": "Exim",
+      "introduced": "4.80",
+      "fixed": "4.92.2",
+      "cve": "CVE-2019-15846",
+      "cvss": 9.8,
+      "title": "Exim TLS SNI trailing backslash root RCE",
+      "remediation": "Upgrade Exim immediately to >= 4.98."
+    },
+    {
+      "product": "Exim",
+      "introduced": "4.0.0",
+      "fixed": "4.94.2",
+      "cve": "CVE-2020-28018",
+      "cvss": 9.8,
+      "title": "Exim '21Nails' use-after-free remote code execution",
+      "remediation": "Upgrade Exim immediately to >= 4.98."
+    },
+    {
+      "product": "Exim",
+      "introduced": "4.0.0",
+      "fixed": "4.96.2",
+      "cve": "CVE-2023-42115",
+      "cvss": 9.8,
+      "title": "Exim EXTERNAL auth out-of-bounds write RCE",
+      "remediation": "Upgrade Exim immediately to >= 4.98."
+    },
+    {
+      "product": "Exim",
+      "introduced": "4.96",
+      "fixed": "4.97.1",
+      "cve": "CVE-2023-51766",
+      "cvss": 5.3,
+      "title": "Exim LF/CRLF pipelining SMTP smuggling",
+      "remediation": "Upgrade Exim to >= 4.98."
+    },
+    {
+      "product": "Exim",
+      "introduced": "4.0.0",
+      "fixed": "4.98",
+      "cve": "CVE-2024-39929",
+      "cvss": 9.1,
+      "title": "Exim multiline RFC 2231 filename filter bypass",
+      "remediation": "Upgrade Exim to >= 4.98."
+    },
+    {
+      "product": "Postfix",
+      "introduced": "3.0.0",
+      "fixed": "3.8.4",
+      "cve": "CVE-2023-51764",
+      "cvss": 5.3,
+      "title": "Postfix SMTP smuggling inbound message spoofing",
+      "remediation": "Upgrade Postfix to >= 3.8.4 / 3.9.0 and set smtpd_forbid_bare_newline = yes."
+    },
+    {
+      "product": "Dovecot",
+      "introduced": "2.2.0",
+      "fixed": "2.3.11.3",
+      "cve": "CVE-2020-12100",
+      "cvss": 7.5,
+      "title": "Dovecot MIME parser resource exhaustion DoS",
+      "remediation": "Upgrade Dovecot to >= 2.3.21.1."
+    },
+    {
+      "product": "Dovecot",
+      "introduced": "2.3.0",
+      "fixed": "2.3.19.1",
+      "cve": "CVE-2022-30550",
+      "cvss": 7.8,
+      "title": "Dovecot passdb privilege escalation with similar configurations",
+      "remediation": "Upgrade Dovecot to >= 2.3.21.1."
+    },
+    {
+      "product": "MySQL",
+      "introduced": "5.5.0",
+      "fixed": "5.7.44",
+      "cve": "CVE-2023-22084",
+      "cvss": 4.9,
+      "title": "End-of-Life MySQL 5.x (< 5.7.44) InnoDB & optimizer flaws",
+      "remediation": "Migrate MySQL to 8.0.39+ / 8.4 LTS and bind to 127.0.0.1."
+    },
+    {
+      "product": "MySQL",
+      "introduced": "8.0.0",
+      "fixed": "8.0.36",
+      "cve": "CVE-2024-20960",
+      "cvss": 6.5,
+      "title": "MySQL 8.0 (< 8.0.36) Server Optimizer/Encryption flaws",
+      "remediation": "Upgrade MySQL to >= 8.0.39 and restrict TCP/3306."
+    },
+    {
+      "product": "MySQL",
+      "introduced": "8.0.0",
+      "fixed": "8.0.39",
+      "cve": "CVE-2024-21196",
+      "cvss": 4.9,
+      "title": "MySQL 8.0 (< 8.0.39) InnoDB crash vulnerability",
+      "remediation": "Upgrade MySQL to >= 8.0.39 and bind-address = 127.0.0.1."
+    },
+    {
+      "product": "MariaDB",
+      "introduced": "10.0.0",
+      "fixed": "10.5.15",
+      "cve": "CVE-2022-27376",
+      "cvss": 7.5,
+      "title": "MariaDB Item_args::walk_args use-after-free DoS",
+      "remediation": "Upgrade MariaDB to >= 10.6.19 / 10.11 LTS."
+    },
+    {
+      "product": "MariaDB",
+      "introduced": "10.2.0",
+      "fixed": "10.6.16",
+      "cve": "CVE-2023-5157",
+      "cvss": 7.5,
+      "title": "MariaDB OpenSSL node crash DoS",
+      "remediation": "Upgrade MariaDB to >= 10.6.19 / 10.11 LTS and bind to 127.0.0.1."
+    },
+    {
+      "product": "PostgreSQL",
+      "introduced": "12.0",
+      "fixed": "12.16",
+      "cve": "CVE-2023-39417",
+      "cvss": 8.8,
+      "title": "PostgreSQL extension script @extowner@ SQL injection",
+      "remediation": "Upgrade PostgreSQL to >= 16.5 and bind to localhost."
+    },
+    {
+      "product": "PostgreSQL",
+      "introduced": "14.0",
+      "fixed": "14.10",
+      "cve": "CVE-2023-5869",
+      "cvss": 8.8,
+      "title": "PostgreSQL array modification integer overflow RCE",
+      "remediation": "Upgrade PostgreSQL to >= 14.14 / 16.5."
+    },
+    {
+      "product": "PostgreSQL",
+      "introduced": "15.0",
+      "fixed": "15.5",
+      "cve": "CVE-2023-5869",
+      "cvss": 8.8,
+      "title": "PostgreSQL 15 array modification integer overflow",
+      "remediation": "Upgrade PostgreSQL to >= 15.9 / 16.5."
+    },
+    {
+      "product": "PostgreSQL",
+      "introduced": "12.0",
+      "fixed": "16.4",
+      "cve": "CVE-2024-7348",
+      "cvss": 8.8,
+      "title": "PostgreSQL pg_dump TOCTOU relation replacement SQL execution",
+      "remediation": "Upgrade PostgreSQL to >= 16.5."
+    },
+    {
+      "product": "PostgreSQL",
+      "introduced": "12.0",
+      "fixed": "16.5",
+      "cve": "CVE-2024-10979",
+      "cvss": 8.8,
+      "title": "PostgreSQL PL/Perl environment variable privilege escalation",
+      "remediation": "Upgrade PostgreSQL to >= 16.5 / 17.1."
+    },
+    {
+      "product": "Redis",
+      "introduced": "2.6.0",
+      "fixed": "6.0.16",
+      "cve": "CVE-2021-32675",
+      "cvss": 7.5,
+      "title": "Redis unauthenticated RESP request DoS",
+      "remediation": "Upgrade Redis to >= 7.2.7, bind 127.0.0.1, and enable requirepass."
+    },
+    {
+      "product": "Redis",
+      "introduced": "2.6.0",
+      "fixed": "6.2.7",
+      "cve": "CVE-2022-0543",
+      "cvss": 10.0,
+      "title": "Redis Lua sandbox escape arbitrary code execution",
+      "remediation": "Upgrade Redis to >= 7.2.7, bind 127.0.0.1, and block TCP/6379."
+    },
+    {
+      "product": "Redis",
+      "introduced": "6.0.0",
+      "fixed": "7.0.12",
+      "cve": "CVE-2023-36824",
+      "cvss": 7.0,
+      "title": "Redis command key extraction heap overflow",
+      "remediation": "Upgrade Redis to >= 7.2.7 / 7.4.2."
+    },
+    {
+      "product": "Redis",
+      "introduced": "7.0.0",
+      "fixed": "7.2.2",
+      "cve": "CVE-2023-41056",
+      "cvss": 6.5,
+      "title": "Redis allocator buffer resize integer overflow",
+      "remediation": "Upgrade Redis to >= 7.2.7 / 7.4.2."
+    },
+    {
+      "product": "Redis",
+      "introduced": "2.6.0",
+      "fixed": "7.2.6",
+      "cve": "CVE-2024-31449",
+      "cvss": 7.0,
+      "title": "Redis Lua bit.tohex stack buffer overflow",
+      "remediation": "Upgrade Redis to >= 7.2.7 / 7.4.2."
+    },
+    {
+      "product": "Redis",
+      "introduced": "7.0.0",
+      "fixed": "7.2.7",
+      "cve": "CVE-2024-46981",
+      "cvss": 7.0,
+      "title": "Redis Lua garbage-collector use-after-free RCE",
+      "remediation": "Upgrade Redis to >= 7.2.7 / 7.4.2 and enforce ACLs."
+    },
+    {
+      "product": "Memcached",
+      "introduced": "1.0.0",
+      "fixed": "1.6.22",
+      "cve": "CVE-2023-46852",
+      "cvss": 7.5,
+      "title": "Memcached proxy multiget off-by-one buffer overflow",
+      "remediation": "Upgrade Memcached to >= 1.6.29, disable UDP, and bind -l 127.0.0.1."
+    },
+    {
+      "product": "MongoDB",
+      "introduced": "4.4.0",
+      "fixed": "5.0.14",
+      "cve": "CVE-2022-48282",
+      "cvss": 6.5,
+      "title": "MongoDB _configsvrCommitChunkMerge crash DoS",
+      "remediation": "Upgrade MongoDB to >= 7.0.14 and set bindIp: 127.0.0.1."
+    },
+    {
+      "product": "MongoDB",
+      "introduced": "5.0.0",
+      "fixed": "6.0.14",
+      "cve": "CVE-2024-1351",
+      "cvss": 5.9,
+      "title": "MongoDB certificate revocation verification bypass on Linux",
+      "remediation": "Upgrade MongoDB to >= 7.0.14."
+    },
+    {
+      "product": "Elasticsearch",
+      "introduced": "7.0.0",
+      "fixed": "7.17.13",
+      "cve": "CVE-2023-31419",
+      "cvss": 6.5,
+      "title": "Elasticsearch ingest stack overflow DoS",
+      "remediation": "Upgrade Elasticsearch to >= 8.15.0 and enable xpack.security."
+    },
+    {
+      "product": "Elasticsearch",
+      "introduced": "8.0.0",
+      "fixed": "8.14.2",
+      "cve": "CVE-2024-37288",
+      "cvss": 7.5,
+      "title": "Elasticsearch YAML parsing crash DoS",
+      "remediation": "Upgrade Elasticsearch to >= 8.15.0."
+    },
+    {
+      "product": "Grafana",
+      "introduced": "8.0.0",
+      "fixed": "8.3.1",
+      "cve": "CVE-2021-43798",
+      "cvss": 7.5,
+      "title": "Grafana unauthenticated plugin asset path traversal",
+      "remediation": "Upgrade Grafana immediately to >= 11.2.2."
+    },
+    {
+      "product": "Grafana",
+      "introduced": "8.0.0",
+      "fixed": "9.2.4",
+      "cve": "CVE-2022-39328",
+      "cvss": 9.8,
+      "title": "Grafana authentication middleware race condition privilege escalation",
+      "remediation": "Upgrade Grafana to >= 11.2.2."
+    },
+    {
+      "product": "Grafana",
+      "introduced": "9.0.0",
+      "fixed": "10.0.1",
+      "cve": "CVE-2023-3128",
+      "cvss": 9.4,
+      "title": "Grafana Azure AD OAuth account takeover",
+      "remediation": "Upgrade Grafana to >= 11.2.2."
+    },
+    {
+      "product": "Grafana",
+      "introduced": "11.0.0",
+      "fixed": "11.2.2",
+      "cve": "CVE-2024-9264",
+      "cvss": 9.9,
+      "title": "Grafana DuckDB SQL expression command injection & file read",
+      "remediation": "Upgrade Grafana immediately to >= 11.2.2."
+    },
+    {
+      "product": "Jenkins",
+      "introduced": "2.0",
+      "fixed": "2.442",
+      "cve": "CVE-2024-23897",
+      "cvss": 9.8,
+      "title": "Jenkins args4j CLI `@` arbitrary file read RCE",
+      "remediation": "Upgrade Jenkins immediately to >= 2.442 / LTS 2.426.3."
+    },
+    {
+      "product": "Jenkins",
+      "introduced": "2.442",
+      "fixed": "2.471",
+      "cve": "CVE-2024-43044",
+      "cvss": 8.8,
+      "title": "Jenkins agent ClassLoader.getResource arbitrary controller file read",
+      "remediation": "Upgrade Jenkins to >= 2.471 / LTS 2.452.4."
+    },
+    {
+      "product": "Samba",
+      "introduced": "3.5.0",
+      "fixed": "4.6.4",
+      "cve": "CVE-2017-7494",
+      "cvss": 9.8,
+      "title": "Samba 'SambaCry' shared library upload RCE",
+      "remediation": "Upgrade Samba to >= 4.19.8 and block external TCP/445."
+    },
+    {
+      "product": "Samba",
+      "introduced": "4.0.0",
+      "fixed": "4.13.17",
+      "cve": "CVE-2021-44142",
+      "cvss": 9.9,
+      "title": "Samba vfs_fruit out-of-bounds heap write root RCE",
+      "remediation": "Upgrade Samba to >= 4.19.8."
+    },
+    {
+      "product": "Samba",
+      "introduced": "4.0.0",
+      "fixed": "4.18.5",
+      "cve": "CVE-2023-34966",
+      "cvss": 7.5,
+      "title": "Samba Spotlight mdsrpc infinite loop DoS",
+      "remediation": "Upgrade Samba to >= 4.19.8."
+    },
+    {
+      "product": "RabbitMQ",
+      "introduced": "3.8.0",
+      "fixed": "3.11.18",
+      "cve": "CVE-2023-46118",
+      "cvss": 6.5,
+      "title": "RabbitMQ HTTP management API oversized body DoS",
+      "remediation": "Upgrade RabbitMQ to >= 3.13.6 and restrict port 15672/5672."
+    },
+    {
+      "product": "Mosquitto",
+      "introduced": "1.6.0",
+      "fixed": "2.0.16",
+      "cve": "CVE-2023-28366",
+      "cvss": 7.5,
+      "title": "Eclipse Mosquitto QoS 2 memory leak DoS",
+      "remediation": "Upgrade Mosquitto MQTT broker to >= 2.0.18 and require authentication."
+    },
+    {
+      "product": "Mosquitto",
+      "introduced": "2.0.0",
+      "fixed": "2.0.18",
+      "cve": "CVE-2023-3592",
+      "cvss": 7.5,
+      "title": "Eclipse Mosquitto blank lines config memory leak",
+      "remediation": "Upgrade Mosquitto to >= 2.0.18."
+    },
+    {
+      "product": "OpenSSL",
+      "introduced": "1.0.1",
+      "fixed": "1.0.1g",
+      "cve": "CVE-2014-0160",
+      "cvss": 7.5,
+      "title": "OpenSSL 'Heartbleed' TLS heartbeat memory disclosure",
+      "remediation": "Upgrade OpenSSL immediately to 3.0.15+ / 3.3.2+ and rotate keys."
+    },
+    {
+      "product": "OpenSSL",
+      "introduced": "1.1.1",
+      "fixed": "1.1.1k",
+      "cve": "CVE-2021-3449",
+      "cvss": 5.9,
+      "title": "OpenSSL TLSv1.2 renegotiation NULL pointer DoS",
+      "remediation": "Upgrade OpenSSL to 3.0.15+ / 3.3.2+."
+    },
+    {
+      "product": "OpenSSL",
+      "introduced": "3.0.0",
+      "fixed": "3.0.7",
+      "cve": "CVE-2022-3602",
+      "cvss": 7.5,
+      "title": "OpenSSL Punycode X.509 stack buffer overflow",
+      "remediation": "Upgrade OpenSSL to >= 3.0.15 / 3.3.2."
+    },
+    {
+      "product": "OpenSSL",
+      "introduced": "3.0.0",
+      "fixed": "3.0.15",
+      "cve": "CVE-2024-6119",
+      "cvss": 7.5,
+      "title": "OpenSSL X.509 name check type confusion DoS",
+      "remediation": "Upgrade OpenSSL to >= 3.0.15 / 3.3.2."
+    }
+  ],
+  "packages": [
+    {
+      "ecosystem": "PyPI",
+      "package": "pyyaml",
+      "introduced": null,
+      "fixed": "5.1",
+      "cve": "CVE-2017-18342",
+      "cvss": 9.8,
+      "summary": "Arbitrary Python object instantiation in yaml.load()."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pyyaml",
+      "introduced": "5.1",
+      "fixed": "5.4",
+      "cve": "CVE-2020-14343",
+      "cvss": 9.8,
+      "summary": "Arbitrary code execution in PyYAML full_load / load."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "requests",
+      "introduced": null,
+      "fixed": "2.20.0",
+      "cve": "CVE-2018-18074",
+      "cvss": 7.5,
+      "summary": "Authorization header leaked across HTTPS-to-HTTP->HTTPS redirects."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "requests",
+      "introduced": "2.3.0",
+      "fixed": "2.31.0",
+      "cve": "CVE-2023-32681",
+      "cvss": 6.1,
+      "summary": "Proxy-Authorization credentials leaked to destination origin on redirect."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "requests",
+      "introduced": "2.0.0",
+      "fixed": "2.32.0",
+      "cve": "CVE-2024-35195",
+      "cvss": 5.6,
+      "summary": "Session verify=False setting persists onto subsequent requests."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "urllib3",
+      "introduced": null,
+      "fixed": "1.24.2",
+      "cve": "CVE-2019-11324",
+      "cvss": 7.5,
+      "summary": "CA certificate verification skipped with custom ssl_context."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "urllib3",
+      "introduced": "1.25.2",
+      "fixed": "1.26.5",
+      "cve": "CVE-2021-33503",
+      "cvss": 7.5,
+      "summary": "Catastrophic ReDoS parsing URLs with many @ characters."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "urllib3",
+      "introduced": "1.25.0",
+      "fixed": "1.26.17",
+      "cve": "CVE-2023-43804",
+      "cvss": 8.1,
+      "summary": "Cookie HTTP header not stripped during cross-origin redirects."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "urllib3",
+      "introduced": "1.25.0",
+      "fixed": "1.26.18",
+      "cve": "CVE-2023-45803",
+      "cvss": 4.2,
+      "summary": "Request body not stripped on HTTP redirect after method change."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "urllib3",
+      "introduced": "2.0.0",
+      "fixed": "2.0.7",
+      "cve": "CVE-2023-45803",
+      "cvss": 4.2,
+      "summary": "Request body not stripped on HTTP redirect after method change."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "urllib3",
+      "introduced": "2.0.0",
+      "fixed": "2.2.2",
+      "cve": "CVE-2024-37891",
+      "cvss": 4.4,
+      "summary": "Proxy-Authorization header not stripped on cross-origin redirects."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "jinja2",
+      "introduced": null,
+      "fixed": "2.11.3",
+      "cve": "CVE-2020-28493",
+      "cvss": 5.3,
+      "summary": "ReDoS in Jinja2 urlize filter."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "jinja2",
+      "introduced": "3.0.0",
+      "fixed": "3.1.3",
+      "cve": "CVE-2024-22195",
+      "cvss": 6.1,
+      "summary": "XSS via xmlattr filter keys containing whitespace."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "jinja2",
+      "introduced": "3.1.3",
+      "fixed": "3.1.4",
+      "cve": "CVE-2024-34064",
+      "cvss": 5.4,
+      "summary": "HTML attribute injection in xmlattr filter."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "jinja2",
+      "introduced": "3.0.0",
+      "fixed": "3.1.5",
+      "cve": "CVE-2024-56326",
+      "cvss": 6.8,
+      "summary": "Jinja2 sandbox breakout via indirect str.format execution."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "jinja2",
+      "introduced": "3.0.0",
+      "fixed": "3.1.5",
+      "cve": "CVE-2024-56201",
+      "cvss": 6.8,
+      "summary": "Jinja2 sandbox escape via malicious template filename compilation."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "cryptography",
+      "introduced": "35.0.0",
+      "fixed": "39.0.1",
+      "cve": "CVE-2023-23931",
+      "cvss": 6.2,
+      "summary": "Cipher.update_into mutates immutable buffer objects."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "cryptography",
+      "introduced": "38.0.0",
+      "fixed": "41.0.6",
+      "cve": "CVE-2023-49083",
+      "cvss": 7.5,
+      "summary": "NULL pointer dereference loading PKCS7 certificates."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "cryptography",
+      "introduced": "38.0.0",
+      "fixed": "42.0.0",
+      "cve": "CVE-2023-50782",
+      "cvss": 7.5,
+      "summary": "Bleichenbacher timing side-channel in RSA PKCS#1 v1.5 decryption."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "cryptography",
+      "introduced": "42.0.0",
+      "fixed": "42.0.4",
+      "cve": "CVE-2024-26130",
+      "cvss": 7.5,
+      "summary": "NULL pointer dereference in PKCS12 serialization."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "cryptography",
+      "introduced": "40.0.0",
+      "fixed": "43.0.1",
+      "cve": "CVE-2024-6119",
+      "cvss": 7.5,
+      "summary": "Bundled OpenSSL X.509 name check type confusion DoS."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "2.2.0",
+      "fixed": "3.2.15",
+      "cve": "CVE-2022-36359",
+      "cvss": 8.8,
+      "summary": "Reflected file download via Content-Disposition filename."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "3.2.0",
+      "fixed": "4.1.7",
+      "cve": "CVE-2023-24580",
+      "cvss": 7.5,
+      "summary": "Multipart file upload DoS via excessive part headers."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "3.2.0",
+      "fixed": "4.2.3",
+      "cve": "CVE-2023-36053",
+      "cvss": 7.5,
+      "summary": "ReDoS in EmailValidator and URLValidator."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "3.2.0",
+      "fixed": "4.2.11",
+      "cve": "CVE-2024-27351",
+      "cvss": 7.5,
+      "summary": "ReDoS in django.utils.text.Truncator.words()."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "4.2.0",
+      "fixed": "4.2.14",
+      "cve": "CVE-2024-39614",
+      "cvss": 7.5,
+      "summary": "get_supported_language_variant DoS with overly long Accept-Language."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "4.2.0",
+      "fixed": "4.2.15",
+      "cve": "CVE-2024-42005",
+      "cvss": 9.8,
+      "summary": "SQL injection in QuerySet.values() and values_list()."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "5.0.0",
+      "fixed": "5.0.8",
+      "cve": "CVE-2024-42005",
+      "cvss": 9.8,
+      "summary": "SQL injection in QuerySet.values() and values_list()."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "4.2.0",
+      "fixed": "4.2.16",
+      "cve": "CVE-2024-45230",
+      "cvss": 7.5,
+      "summary": "urlize / urlizetrunc ReDoS on large inputs."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "django",
+      "introduced": "4.2.0",
+      "fixed": "4.2.18",
+      "cve": "CVE-2024-56374",
+      "cvss": 7.5,
+      "summary": "IPv6 validation DoS via lack of upper bound length check."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "flask",
+      "introduced": null,
+      "fixed": "2.2.5",
+      "cve": "CVE-2023-30861",
+      "cvss": 7.5,
+      "summary": "Permanent session cookie disclosure behind caching proxies."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "flask",
+      "introduced": "2.3.0",
+      "fixed": "2.3.2",
+      "cve": "CVE-2023-30861",
+      "cvss": 7.5,
+      "summary": "Permanent session cookie disclosure behind caching proxies."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "werkzeug",
+      "introduced": null,
+      "fixed": "2.2.3",
+      "cve": "CVE-2023-25577",
+      "cvss": 7.5,
+      "summary": "Unbounded multipart parts resource exhaustion DoS."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "werkzeug",
+      "introduced": "2.3.0",
+      "fixed": "3.0.3",
+      "cve": "CVE-2024-34069",
+      "cvss": 7.5,
+      "summary": "Debugger cross-origin RCE via crafted domain."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "werkzeug",
+      "introduced": "3.0.0",
+      "fixed": "3.0.6",
+      "cve": "CVE-2024-49767",
+      "cvss": 7.5,
+      "summary": "Multipart parser memory exhaustion."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pillow",
+      "introduced": null,
+      "fixed": "9.3.0",
+      "cve": "CVE-2022-45198",
+      "cvss": 7.5,
+      "summary": "Decompression bomb DoS via crafted GIF samples."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pillow",
+      "introduced": "9.0.0",
+      "fixed": "10.0.1",
+      "cve": "CVE-2023-4863",
+      "cvss": 8.8,
+      "summary": "Heap buffer overflow in bundled libwebp Huffman table."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pillow",
+      "introduced": "10.0.0",
+      "fixed": "10.2.0",
+      "cve": "CVE-2023-50447",
+      "cvss": 8.1,
+      "summary": "Arbitrary code execution in PIL.ImageMath.eval environment parameter."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pillow",
+      "introduced": "10.2.0",
+      "fixed": "10.3.0",
+      "cve": "CVE-2024-28219",
+      "cvss": 6.5,
+      "summary": "Buffer overflow in _imagingcms.c string copy."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "fastapi",
+      "introduced": null,
+      "fixed": "0.65.2",
+      "cve": "CVE-2021-32677",
+      "cvss": 6.8,
+      "summary": "CSRF via Content-Type text/plain JSON body parsing."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "fastapi",
+      "introduced": "0.66.0",
+      "fixed": "0.109.1",
+      "cve": "CVE-2024-24762",
+      "cvss": 7.5,
+      "summary": "Content-Type header ReDoS via multipart parsing."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "starlette",
+      "introduced": "0.13.0",
+      "fixed": "0.27.0",
+      "cve": "CVE-2023-29159",
+      "cvss": 7.5,
+      "summary": "Directory traversal in StaticFiles."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "starlette",
+      "introduced": "0.28.0",
+      "fixed": "0.40.0",
+      "cve": "CVE-2024-47874",
+      "cvss": 8.7,
+      "summary": "Multipart parser DoS on unbounded form fields."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "python-multipart",
+      "introduced": null,
+      "fixed": "0.0.7",
+      "cve": "CVE-2024-24762",
+      "cvss": 7.5,
+      "summary": "Content-Type header ReDoS."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "python-multipart",
+      "introduced": "0.0.7",
+      "fixed": "0.0.18",
+      "cve": "CVE-2024-53981",
+      "cvss": 7.5,
+      "summary": "Boundary trailing/leading data CPU exhaustion DoS."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "aiohttp",
+      "introduced": "3.0.0",
+      "fixed": "3.9.0",
+      "cve": "CVE-2023-49081",
+      "cvss": 5.3,
+      "summary": "CRLF injection in ClientSession HTTP version header."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "aiohttp",
+      "introduced": "3.0.0",
+      "fixed": "3.9.2",
+      "cve": "CVE-2024-23334",
+      "cvss": 7.5,
+      "summary": "Path traversal in static routes when follow_symlinks=True."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "aiohttp",
+      "introduced": "3.9.2",
+      "fixed": "3.9.4",
+      "cve": "CVE-2024-27306",
+      "cvss": 6.1,
+      "summary": "Reflected XSS in static directory index generation."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "aiohttp",
+      "introduced": "3.9.0",
+      "fixed": "3.10.2",
+      "cve": "CVE-2024-42367",
+      "cvss": 5.3,
+      "summary": "Symlink traversal reading compressed static variants."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "aiohttp",
+      "introduced": "3.10.0",
+      "fixed": "3.10.11",
+      "cve": "CVE-2024-52304",
+      "cvss": 7.5,
+      "summary": "HTTP request smuggling parsing chunk extensions."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "tornado",
+      "introduced": null,
+      "fixed": "6.3.2",
+      "cve": "CVE-2023-28370",
+      "cvss": 5.4,
+      "summary": "Open redirect via multiple leading slashes."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "tornado",
+      "introduced": "6.0.0",
+      "fixed": "6.4.1",
+      "cve": "CVE-2024-35197",
+      "cvss": 7.5,
+      "summary": "CRLF header injection in curl_httpclient."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "tornado",
+      "introduced": "6.0.0",
+      "fixed": "6.4.2",
+      "cve": "CVE-2024-52804",
+      "cvss": 7.5,
+      "summary": "Quadratic CPU exhaustion parsing malformed HTTP cookies."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "sqlalchemy",
+      "introduced": null,
+      "fixed": "1.3.0",
+      "cve": "CVE-2019-7164",
+      "cvss": 9.8,
+      "summary": "SQL injection via order_by / group_by string coercion."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "paramiko",
+      "introduced": null,
+      "fixed": "2.10.1",
+      "cve": "CVE-2022-24302",
+      "cvss": 5.9,
+      "summary": "TOCTOU race condition writing private key files."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "paramiko",
+      "introduced": "2.0.0",
+      "fixed": "3.4.0",
+      "cve": "CVE-2023-48795",
+      "cvss": 5.9,
+      "summary": "Terrapin SSH prefix truncation vulnerability."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pyjwt",
+      "introduced": "1.5.0",
+      "fixed": "2.4.0",
+      "cve": "CVE-2022-29217",
+      "cvss": 7.4,
+      "summary": "Algorithm confusion key-spoofing bypass in PyJWT."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "python-jose",
+      "introduced": null,
+      "fixed": "3.4.0",
+      "cve": "CVE-2024-33663",
+      "cvss": 9.3,
+      "summary": "Algorithm confusion with OpenSSH ECDSA keys in python-jose."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "python-jose",
+      "introduced": null,
+      "fixed": "3.4.0",
+      "cve": "CVE-2024-33664",
+      "cvss": 5.3,
+      "summary": "JWE decompression bomb DoS in python-jose."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "lxml",
+      "introduced": null,
+      "fixed": "4.6.5",
+      "cve": "CVE-2021-43818",
+      "cvss": 7.1,
+      "summary": "lxml HTML Cleaner bypass allowing SVG/math script XSS."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "lxml",
+      "introduced": "4.6.5",
+      "fixed": "4.9.1",
+      "cve": "CVE-2022-2309",
+      "cvss": 5.3,
+      "summary": "NULL pointer dereference in iterwalk."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "celery",
+      "introduced": null,
+      "fixed": "5.2.2",
+      "cve": "CVE-2021-23727",
+      "cvss": 7.5,
+      "summary": "Stored command injection via result backend metadata."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "gunicorn",
+      "introduced": null,
+      "fixed": "22.0.0",
+      "cve": "CVE-2024-1135",
+      "cvss": 7.5,
+      "summary": "HTTP request smuggling via Transfer-Encoding."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "gunicorn",
+      "introduced": "22.0.0",
+      "fixed": "23.0.0",
+      "cve": "CVE-2024-6827",
+      "cvss": 7.5,
+      "summary": "RFC header validation bypass request smuggling."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "waitress",
+      "introduced": null,
+      "fixed": "2.1.1",
+      "cve": "CVE-2022-24761",
+      "cvss": 9.8,
+      "summary": "HTTP request smuggling in chunked/Content-Length parsing."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "waitress",
+      "introduced": "2.1.1",
+      "fixed": "3.0.1",
+      "cve": "CVE-2024-49769",
+      "cvss": 7.5,
+      "summary": "Remote socket close race condition DoS."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "twisted",
+      "introduced": null,
+      "fixed": "22.4.0",
+      "cve": "CVE-2022-24801",
+      "cvss": 8.1,
+      "summary": "HTTP/1.1 request smuggling in Twisted Web."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "twisted",
+      "introduced": "22.4.0",
+      "fixed": "24.7.0",
+      "cve": "CVE-2024-41671",
+      "cvss": 7.5,
+      "summary": "Pipelined HTTP response order corruption."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "certifi",
+      "introduced": null,
+      "fixed": "2023.7.22",
+      "cve": "CVE-2023-37920",
+      "cvss": 7.5,
+      "summary": "Untrusted e-Tugra root CA removal."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "certifi",
+      "introduced": "2023.7.22",
+      "fixed": "2024.7.4",
+      "cve": "CVE-2024-39689",
+      "cvss": 7.5,
+      "summary": "GLOBALTRUST root certificate trust removal."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "setuptools",
+      "introduced": null,
+      "fixed": "65.5.1",
+      "cve": "CVE-2022-40897",
+      "cvss": 5.9,
+      "summary": "ReDoS in package_index HTML link fetching."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "setuptools",
+      "introduced": "65.5.1",
+      "fixed": "70.0.0",
+      "cve": "CVE-2024-6345",
+      "cvss": 8.8,
+      "summary": "Remote code execution in package_index VCS download functions."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pip",
+      "introduced": null,
+      "fixed": "23.3",
+      "cve": "CVE-2023-5752",
+      "cvss": 5.5,
+      "summary": "Mercurial VCS option injection during pip install."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "numpy",
+      "introduced": null,
+      "fixed": "1.22.0",
+      "cve": "CVE-2021-41496",
+      "cvss": 5.5,
+      "summary": "Buffer overflow in array_from_pyobj."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "scipy",
+      "introduced": null,
+      "fixed": "1.10.0",
+      "cve": "CVE-2023-25399",
+      "cvss": 5.5,
+      "summary": "Refcounting issue in Py_FindObjects."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "scrapy",
+      "introduced": null,
+      "fixed": "2.11.1",
+      "cve": "CVE-2024-1892",
+      "cvss": 7.5,
+      "summary": "ReDoS in XMLFeedSpider and SitemapSpider."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "black",
+      "introduced": null,
+      "fixed": "24.3.0",
+      "cve": "CVE-2024-21503",
+      "cvss": 5.3,
+      "summary": "ReDoS formatting docstrings with leading tabs."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "idna",
+      "introduced": null,
+      "fixed": "3.7",
+      "cve": "CVE-2024-3651",
+      "cvss": 7.5,
+      "summary": "Quadratic CPU resource consumption in idna.encode()."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "zipp",
+      "introduced": null,
+      "fixed": "3.19.1",
+      "cve": "CVE-2024-5569",
+      "cvss": 6.2,
+      "summary": "Infinite loop DoS parsing crafted zip archives."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "sqlparse",
+      "introduced": null,
+      "fixed": "0.5.0",
+      "cve": "CVE-2024-4340",
+      "cvss": 7.5,
+      "summary": "Uncontrolled recursion DoS in sqlparse.parse()."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "dnspython",
+      "introduced": null,
+      "fixed": "2.6.1",
+      "cve": "CVE-2023-29483",
+      "cvss": 5.9,
+      "summary": "Tudoor DNS resolver DoS."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "orjson",
+      "introduced": null,
+      "fixed": "3.9.15",
+      "cve": "CVE-2024-27454",
+      "cvss": 7.5,
+      "summary": "Unbounded recursion crash parsing deeply nested JSON."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pydantic",
+      "introduced": "2.0.0",
+      "fixed": "2.4.0",
+      "cve": "CVE-2024-3772",
+      "cvss": 5.3,
+      "summary": "ReDoS validating email/URL string patterns."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "gradio",
+      "introduced": "4.0.0",
+      "fixed": "4.19.2",
+      "cve": "CVE-2024-1561",
+      "cvss": 7.5,
+      "summary": "Arbitrary local file read via component file routing."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "gradio",
+      "introduced": "4.0.0",
+      "fixed": "4.44.0",
+      "cve": "CVE-2024-47167",
+      "cvss": 7.5,
+      "summary": "SSRF & path traversal in Gradio file upload handling."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "langchain",
+      "introduced": null,
+      "fixed": "0.0.312",
+      "cve": "CVE-2023-44467",
+      "cvss": 9.8,
+      "summary": "PALChain Python prompt code execution."
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "langchain-core",
+      "introduced": "0.1.0",
+      "fixed": "0.1.53",
+      "cve": "CVE-2024-3571",
+      "cvss": 6.5,
+      "summary": "XML External Entity (XXE) injection in OutputParser."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "lodash",
+      "introduced": null,
+      "fixed": "4.17.19",
+      "cve": "CVE-2020-8203",
+      "cvss": 7.4,
+      "summary": "Prototype pollution in zipObjectDeep."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "lodash",
+      "introduced": null,
+      "fixed": "4.17.21",
+      "cve": "CVE-2021-23337",
+      "cvss": 7.2,
+      "summary": "Command injection via template function options.variable."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "lodash",
+      "introduced": null,
+      "fixed": "4.17.21",
+      "cve": "CVE-2020-28500",
+      "cvss": 5.3,
+      "summary": "ReDoS in lodash toNumber / trim."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "axios",
+      "introduced": null,
+      "fixed": "0.21.2",
+      "cve": "CVE-2021-3749",
+      "cvss": 7.5,
+      "summary": "ReDoS in axios trim function."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "axios",
+      "introduced": "0.8.1",
+      "fixed": "1.6.0",
+      "cve": "CVE-2023-45857",
+      "cvss": 6.5,
+      "summary": "XSRF-TOKEN cookie leaked in cross-site requests."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "axios",
+      "introduced": "1.3.2",
+      "fixed": "1.7.4",
+      "cve": "CVE-2024-39338",
+      "cvss": 7.5,
+      "summary": "Server-Side Request Forgery via path-relative URLs."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "express",
+      "introduced": null,
+      "fixed": "4.19.2",
+      "cve": "CVE-2024-29041",
+      "cvss": 6.1,
+      "summary": "Open redirect bypass via malformed URLs in res.location."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "express",
+      "introduced": "4.0.0",
+      "fixed": "4.20.0",
+      "cve": "CVE-2024-43796",
+      "cvss": 5.0,
+      "summary": "DOM XSS via untrusted input in res.redirect()."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "body-parser",
+      "introduced": null,
+      "fixed": "1.20.3",
+      "cve": "CVE-2024-45590",
+      "cvss": 7.5,
+      "summary": "Denial of service when URL encoding is enabled."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "send",
+      "introduced": null,
+      "fixed": "0.19.0",
+      "cve": "CVE-2024-43799",
+      "cvss": 5.0,
+      "summary": "XSS via template execution in redirect path."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "serve-static",
+      "introduced": null,
+      "fixed": "1.16.0",
+      "cve": "CVE-2024-43800",
+      "cvss": 5.0,
+      "summary": "XSS via untrusted redirect path in serve-static."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "cookie",
+      "introduced": null,
+      "fixed": "0.7.0",
+      "cve": "CVE-2024-47764",
+      "cvss": 5.3,
+      "summary": "Out-of-bounds characters accepted in cookie name/path/domain."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "path-to-regexp",
+      "introduced": "0.1.0",
+      "fixed": "0.1.10",
+      "cve": "CVE-2024-45296",
+      "cvss": 7.5,
+      "summary": "Backtracking ReDoS in generated route regexes."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "path-to-regexp",
+      "introduced": "1.0.0",
+      "fixed": "1.9.0",
+      "cve": "CVE-2024-52798",
+      "cvss": 7.5,
+      "summary": "Unpatched ReDoS pattern in route matching."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "qs",
+      "introduced": "6.5.0",
+      "fixed": "6.5.3",
+      "cve": "CVE-2022-24999",
+      "cvss": 7.5,
+      "summary": "Prototype pollution via __proto__ keys in query string."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "next",
+      "introduced": "13.4.0",
+      "fixed": "14.1.1",
+      "cve": "CVE-2024-34351",
+      "cvss": 7.5,
+      "summary": "SSRF in Next.js Server Actions Host header redirect."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "next",
+      "introduced": "13.5.1",
+      "fixed": "14.2.10",
+      "cve": "CVE-2024-46982",
+      "cvss": 7.5,
+      "summary": "Cache poisoning of dynamic SSR routes in Pages Router."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "next",
+      "introduced": "14.0.0",
+      "fixed": "14.2.7",
+      "cve": "CVE-2024-45047",
+      "cvss": 5.3,
+      "summary": "Image optimization cache key confusion."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "next",
+      "introduced": "14.0.0",
+      "fixed": "14.2.21",
+      "cve": "CVE-2024-56332",
+      "cvss": 5.3,
+      "summary": "Denial of service in Server Actions."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "next",
+      "introduced": "13.0.0",
+      "fixed": "14.2.25",
+      "cve": "CVE-2025-29927",
+      "cvss": 9.1,
+      "summary": "Critical Next.js Middleware authorization bypass via x-middleware-subrequest."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "next",
+      "introduced": "15.0.0",
+      "fixed": "15.2.3",
+      "cve": "CVE-2025-29927",
+      "cvss": 9.1,
+      "summary": "Critical Next.js 15 Middleware authorization bypass via x-middleware-subrequest."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "jsonwebtoken",
+      "introduced": null,
+      "fixed": "9.0.0",
+      "cve": "CVE-2022-23529",
+      "cvss": 7.6,
+      "summary": "RCE via malicious secretOrPublicKey toString override."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "jsonwebtoken",
+      "introduced": null,
+      "fixed": "9.0.0",
+      "cve": "CVE-2022-23540",
+      "cvss": 6.4,
+      "summary": "Insecure default algorithm validation in jwt.verify."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "ws",
+      "introduced": "7.0.0",
+      "fixed": "7.4.6",
+      "cve": "CVE-2021-32640",
+      "cvss": 7.5,
+      "summary": "ReDoS parsing Sec-WebSocket-Protocol header."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "ws",
+      "introduced": "7.0.0",
+      "fixed": "7.5.10",
+      "cve": "CVE-2024-37890",
+      "cvss": 7.5,
+      "summary": "Uncaught TypeError DoS when HTTP headers exceed maxHeadersCount."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "ws",
+      "introduced": "8.0.0",
+      "fixed": "8.17.1",
+      "cve": "CVE-2024-37890",
+      "cvss": 7.5,
+      "summary": "Uncaught TypeError DoS when HTTP headers exceed maxHeadersCount."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "socket.io",
+      "introduced": "4.0.0",
+      "fixed": "4.6.2",
+      "cve": "CVE-2023-32695",
+      "cvss": 7.5,
+      "summary": "Uncaught exception crash on malformed packet."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "engine.io",
+      "introduced": "6.0.0",
+      "fixed": "6.4.2",
+      "cve": "CVE-2023-31125",
+      "cvss": 5.3,
+      "summary": "Memory exhaustion DoS in WebSocket packet handling."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "semver",
+      "introduced": null,
+      "fixed": "7.5.2",
+      "cve": "CVE-2022-25883",
+      "cvss": 7.5,
+      "summary": "ReDoS in semver.Range whitespace handling."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "minimist",
+      "introduced": null,
+      "fixed": "1.2.6",
+      "cve": "CVE-2021-44906",
+      "cvss": 9.8,
+      "summary": "Prototype pollution in setKey CLI parser."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "yargs-parser",
+      "introduced": null,
+      "fixed": "13.1.2",
+      "cve": "CVE-2020-7608",
+      "cvss": 5.3,
+      "summary": "Prototype pollution in argument parser."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "tar",
+      "introduced": null,
+      "fixed": "6.1.11",
+      "cve": "CVE-2021-37713",
+      "cvss": 8.6,
+      "summary": "Arbitrary file creation/overwrite via symlink path traversal."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "tar",
+      "introduced": "6.0.0",
+      "fixed": "6.2.1",
+      "cve": "CVE-2024-28863",
+      "cvss": 6.5,
+      "summary": "DoS via deeply nested tar folder structures."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "vite",
+      "introduced": "4.0.0",
+      "fixed": "4.5.3",
+      "cve": "CVE-2024-23331",
+      "cvss": 7.5,
+      "summary": "Case-insensitive fs.deny bypass on Windows/macOS."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "vite",
+      "introduced": "5.0.0",
+      "fixed": "5.2.6",
+      "cve": "CVE-2024-31207",
+      "cvss": 5.3,
+      "summary": "Dev server fs.deny bypass via glob pattern."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "vite",
+      "introduced": "5.0.0",
+      "fixed": "5.4.6",
+      "cve": "CVE-2024-45811",
+      "cvss": 6.5,
+      "summary": "Import `?raw` fs.deny path traversal."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "vite",
+      "introduced": "5.0.0",
+      "fixed": "5.4.15",
+      "cve": "CVE-2025-30208",
+      "cvss": 5.3,
+      "summary": "Arbitrary file read via `?raw??` query suffix in Vite dev server."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "webpack",
+      "introduced": "5.0.0",
+      "fixed": "5.76.0",
+      "cve": "CVE-2023-28154",
+      "cvss": 9.8,
+      "summary": "Cross-realm object access in ImportParserPlugin."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "webpack",
+      "introduced": "5.0.0",
+      "fixed": "5.94.0",
+      "cve": "CVE-2024-43788",
+      "cvss": 6.1,
+      "summary": "DOM Clobbering XSS in Webpack AutoPublicPathRuntimeModule."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "rollup",
+      "introduced": "4.0.0",
+      "fixed": "4.22.4",
+      "cve": "CVE-2024-47068",
+      "cvss": 6.1,
+      "summary": "DOM Clobbering XSS in bundled `import.meta.url` scripts."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "postcss",
+      "introduced": "7.0.0",
+      "fixed": "8.4.31",
+      "cve": "CVE-2023-44270",
+      "cvss": 5.3,
+      "summary": "Line return parsing discrepancy in CSS comments."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "braces",
+      "introduced": null,
+      "fixed": "3.0.3",
+      "cve": "CVE-2024-4068",
+      "cvss": 7.5,
+      "summary": "Memory exhaustion ReDoS in braces range expansion."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "micromatch",
+      "introduced": null,
+      "fixed": "4.0.8",
+      "cve": "CVE-2024-4067",
+      "cvss": 5.3,
+      "summary": "ReDoS in micromatch pattern matching."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "cross-spawn",
+      "introduced": null,
+      "fixed": "7.0.5",
+      "cve": "CVE-2024-21538",
+      "cvss": 7.7,
+      "summary": "Regular Expression DoS in argument escaping."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "tough-cookie",
+      "introduced": null,
+      "fixed": "4.1.3",
+      "cve": "CVE-2023-26136",
+      "cvss": 6.5,
+      "summary": "Prototype pollution in CookieJar memstore."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "word-wrap",
+      "introduced": null,
+      "fixed": "1.2.4",
+      "cve": "CVE-2023-26115",
+      "cvss": 5.3,
+      "summary": "ReDoS in word-wrap string wrapping."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "xml2js",
+      "introduced": null,
+      "fixed": "0.5.0",
+      "cve": "CVE-2023-0842",
+      "cvss": 5.3,
+      "summary": "Prototype pollution via crafted XML tag names."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "follow-redirects",
+      "introduced": null,
+      "fixed": "1.15.4",
+      "cve": "CVE-2023-26159",
+      "cvss": 6.1,
+      "summary": "Improper URL validation open redirect."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "follow-redirects",
+      "introduced": "1.15.4",
+      "fixed": "1.15.6",
+      "cve": "CVE-2024-28849",
+      "cvss": 6.5,
+      "summary": "Proxy-Authorization header kept across cross-domain redirects."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "undici",
+      "introduced": "5.0.0",
+      "fixed": "5.28.4",
+      "cve": "CVE-2024-30260",
+      "cvss": 5.9,
+      "summary": "Authorization header not cleared on cross-origin redirect."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "undici",
+      "introduced": "6.0.0",
+      "fixed": "6.19.2",
+      "cve": "CVE-2024-30261",
+      "cvss": 5.4,
+      "summary": "Fetch integrity check bypass in undici."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "node-fetch",
+      "introduced": null,
+      "fixed": "2.6.7",
+      "cve": "CVE-2022-0235",
+      "cvss": 6.1,
+      "summary": "Sensitive cookie/auth headers forwarded to third-party redirect."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "got",
+      "introduced": null,
+      "fixed": "11.8.5",
+      "cve": "CVE-2022-33987",
+      "cvss": 5.3,
+      "summary": "Redirect to UNIX socket SSRF bypass."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "ejs",
+      "introduced": null,
+      "fixed": "3.1.7",
+      "cve": "CVE-2022-29078",
+      "cvss": 9.8,
+      "summary": "Server-side template injection RCE via outputFunctionName."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "ejs",
+      "introduced": "3.1.7",
+      "fixed": "3.1.10",
+      "cve": "CVE-2024-33883",
+      "cvss": 6.5,
+      "summary": "Prototype pollution DoS via client options."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "handlebars",
+      "introduced": null,
+      "fixed": "4.7.7",
+      "cve": "CVE-2021-23369",
+      "cvss": 9.8,
+      "summary": "Remote code execution compiling untrusted templates."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "pug",
+      "introduced": null,
+      "fixed": "3.0.1",
+      "cve": "CVE-2021-21353",
+      "cvss": 7.4,
+      "summary": "Remote code execution via pretty option."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "marked",
+      "introduced": null,
+      "fixed": "4.0.10",
+      "cve": "CVE-2022-21680",
+      "cvss": 7.5,
+      "summary": "Catastrophic ReDoS in block.def markdown link reference."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "dompurify",
+      "introduced": null,
+      "fixed": "3.0.9",
+      "cve": "CVE-2024-45801",
+      "cvss": 7.3,
+      "summary": "Prototype pollution / depth nesting bypass in DOMPurify."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "dompurify",
+      "introduced": "3.1.0",
+      "fixed": "3.1.3",
+      "cve": "CVE-2024-48910",
+      "cvss": 7.3,
+      "summary": "mXSS DOM clobbering bypass in DOMPurify."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "serialize-javascript",
+      "introduced": null,
+      "fixed": "3.1.0",
+      "cve": "CVE-2020-7660",
+      "cvss": 8.1,
+      "summary": "Arbitrary code injection serializing RegExp/Date objects."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "shell-quote",
+      "introduced": null,
+      "fixed": "1.7.3",
+      "cve": "CVE-2021-42740",
+      "cvss": 9.8,
+      "summary": "Command injection via improperly escaped Windows drive characters."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "ip",
+      "introduced": null,
+      "fixed": "2.0.1",
+      "cve": "CVE-2024-29415",
+      "cvss": 8.1,
+      "summary": "isPublic SSRF bypass with octal/hex IPv4 representations."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "nanoid",
+      "introduced": "4.0.0",
+      "fixed": "5.0.9",
+      "cve": "CVE-2024-55565",
+      "cvss": 4.3,
+      "summary": "Predictable sub-millisecond non-secure ID generation."
+    },
+    {
+      "ecosystem": "npm",
+      "package": "@babel/traverse",
+      "introduced": null,
+      "fixed": "7.23.2",
+      "cve": "CVE-2023-45133",
+      "cvss": 9.3,
+      "summary": "Arbitrary code execution evaluating malicious AST paths."
+    }
+  ]
+}

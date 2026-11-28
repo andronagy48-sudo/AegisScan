@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from aegisscan.cve_intel import load_cve_database, severity_from_cvss
 from aegisscan.models import EngineCategory, Finding, Severity
 from aegisscan.versioning import is_version_affected
 
@@ -364,14 +365,23 @@ def parse_dependencies(file_path: Path, rel_path: str) -> list[DependencyRef]:
 def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
     findings: list[Finding] = []
     norm_name = _normalize_pypi_name(dep.name) if dep.ecosystem == "PyPI" else dep.name.lower()
+    _, pkg_db = load_cve_database()
     key = (dep.ecosystem, norm_name)
 
-    for intro, fixed_ver, cve_id, cvss, summary in OFFLINE_ADVISORIES.get(key, []):
+    # Combine built-in JSON CVE DB (155+ package advisories) with any inline fallback entries
+    entries: list[tuple[str | None, str, str, float, str]] = [
+        (a.introduced, a.fixed, a.cve, a.cvss, a.summary) for a in pkg_db.get(key, [])
+    ]
+    seen_cves = {e[2] for e in entries}
+    for fb in OFFLINE_ADVISORIES.get(key, []):
+        if fb[2] not in seen_cves:
+            entries.append(fb)
+
+    for intro, fixed_ver, cve_id, cvss, summary in entries:
         if not is_version_affected(dep.version, intro, fixed_ver):
             continue
 
         if dep.operator == ">=":
-            # Minimum floor allows vulnerable versions if resolved in an older environment without a lockfile
             findings.append(
                 Finding(
                     rule_id="AEGIS-SCA-003",
@@ -394,7 +404,7 @@ def _check_offline_advisories(dep: DependencyRef) -> list[Finding]:
                 Finding(
                     rule_id="AEGIS-SCA-001",
                     title=f"Vulnerable dependency: {dep.name} {dep.version} ({cve_id})",
-                    severity=_severity_from_cvss(cvss),
+                    severity=severity_from_cvss(cvss),
                     category=EngineCategory.SCA,
                     file_path=dep.file_path,
                     line=dep.line,

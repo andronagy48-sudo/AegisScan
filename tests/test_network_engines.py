@@ -295,7 +295,7 @@ def test_cli_netscan_pcap_and_audit_host_end_to_end(tmp_path: Path, monkeypatch:
     )
 
     html_out = tmp_path / "net.html"
-    assert main(["netscan", "192.168.1.20", "--ports", "21,22,8899", "--no-color", "--html", str(html_out), "--fail-on", "critical"]) == 1
+    assert main(["netscan", "192.168.1.20", "--ports", "21,22,8899", "--offline", "--no-color", "--html", str(html_out), "--fail-on", "critical"]) == 1
     html_text = html_out.read_text(encoding="utf-8")
     assert "CVE-2011-2523" in html_text
     assert "CVE-2024-6387" in html_text

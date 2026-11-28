@@ -511,8 +511,8 @@ JS_TS_RULES: list[tuple[str, str, Severity, re.Pattern[str], str, str, str, str]
         Severity.HIGH,
         re.compile(
             r"dangerouslySetInnerHTML"
-            r"|\.innerHTML\s*=(?!\s*(?:'[_0]*'|\\"[_0]*\\"|`[_0]*`)\s*(?:;|$))"
-            r"|document\.write\s*\((?!\s*(?:'[_0]*'|\\"[_0]*\\"|`[_0]*`)\s*\))"
+            r"|\.innerHTML\s*=(?!\s*(?:'[_0]*'|\"[_0]*\"|`[_0]*`)\s*(?:;|$))"
+            r"|document\.write\s*\((?!\s*(?:'[_0]*'|\"[_0]*\"|`[_0]*`)\s*\))"
         ),
         "Direct HTML injection sinks execute arbitrary JavaScript if populated with unsanitized dynamic data.",
         "Render plain text via JSX/textContent, or sanitize untrusted HTML with `DOMPurify.sanitize()`.",
