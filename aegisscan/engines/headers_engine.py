@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
 
@@ -212,7 +212,7 @@ def audit_url_headers(url: str, timeout: float = 8.0) -> ScanReport:
             cookies = resp.headers.get_all("Set-Cookie") or []
     except urllib.error.HTTPError as exc:
         headers_dict = dict(exc.headers.items()) if exc.headers else {}
-        cookies = exc.headers.get_all("Set-Cookie") if exc.headers else []
+        cookies = (exc.headers.get_all("Set-Cookie") or []) if exc.headers else []
 
     findings = sorted(
         evaluate_http_headers(final_url, headers_dict, set_cookies=cookies, tls_version=tls_ver),
@@ -221,7 +221,7 @@ def audit_url_headers(url: str, timeout: float = 8.0) -> ScanReport:
 
     return ScanReport(
         target_path=final_url,
-        scanned_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        scanned_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         duration_seconds=time.perf_counter() - start,
         files_scanned=1,
         findings=findings,
