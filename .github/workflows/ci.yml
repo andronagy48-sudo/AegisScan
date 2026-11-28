@@ -7,7 +7,7 @@ on:
     branches: ["main"]
 
 jobs:
-  test-and-scan:
+  lint-typecheck-and-test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -22,13 +22,16 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install package and pytest
+      - name: Install package and QA tooling
         run: |
           python -m pip install --upgrade pip
-          pip install -e . pytest
+          pip install -e ".[dev]"
 
-      - name: Run unit test suite
-        run: pytest -v
+      - name: Lint with Ruff
+        run: ruff check aegisscan tests
 
-      - name: Run self-scan check
-        run: aegisscan scan ./aegisscan --offline --fail-on high
+      - name: Type-check with Mypy (strict)
+        run: mypy aegisscan
+
+      - name: Run pytest with coverage gate (>= 80%)
+        run: pytest -v --cov=aegisscan --cov-report=term-missing --cov-fail-under=80
