@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aegisscan"
+version = "1.0.0"
+description = "8-engine security & network vulnerability scanner: IP port/service/version CVE scanner, SAST, Secrets, SCA, Config, PCAP forensics, Host Exposure, and TLS/HTTP Headers."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Andro Nagy", email = "andronagy48@gmail.com" }
+]
+keywords = ["security", "vulnerability-scanner", "sast", "sca", "cve", "secrets", "pcap", "network-security", "sarif", "devsecops", "soc"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://andro-dev.com/"
+Repository = "https://github.com/andronagy48-sudo/AegisScan"
+
+[project.scripts]
+aegisscan = "aegisscan.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["aegisscan*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
