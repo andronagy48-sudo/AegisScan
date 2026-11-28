@@ -12,7 +12,14 @@ import pytest
 
 from aegisscan.cli import main
 from aegisscan.engines.headers_engine import evaluate_http_headers
-from aegisscan.engines.local_net_engine import evaluate_listeners, parse_listening_output
+from aegisscan.engines.local_net_engine import (
+    evaluate_endpoint_posture,
+    evaluate_listeners,
+    parse_firewall_status,
+    parse_listening_output,
+    parse_socket_entries,
+    parse_tasklist_csv,
+)
 from aegisscan.engines.netscan_engine import (
     OpenPortObservation,
     evaluate_open_port,
@@ -125,6 +132,33 @@ LISTEN 0      128          0.0.0.0:23        0.0.0.0:*
     # Loopback-bound PostgreSQL & MongoDB must NOT be flagged as network-exposed
     assert "AEGIS-HOST-5432" not in rules
     assert "AEGIS-HOST-27017" not in rules
+
+
+def test_endpoint_edr_pid_firewall_and_reverse_shell_detection() -> None:
+    pid_map = parse_tasklist_csv('"redis-server.exe","2140","Services","0","18,000 K"\n"nc.exe","8812","Console","1","4,200 K"\n"cmd.exe","9001","Console","1","5,100 K"\n')
+    raw_netstat = """
+  TCP    0.0.0.0:445            0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:6379           0.0.0.0:0              LISTENING       2140
+  TCP    0.0.0.0:4444           0.0.0.0:0              LISTENING       8812
+  TCP    192.168.1.155:51422    198.51.100.99:9009     ESTABLISHED     9001
+"""
+    entries = parse_socket_entries(raw_netstat, pid_map=pid_map)
+
+    # Case A: Windows Firewall ON & inbound SMB blocked -> 445 downgraded to INFO, while Redis/BindShell/RevShell/4444 fire CRITICAL!
+    fw_on = parse_firewall_status("Domain Profile Settings:\nState ON\nPrivate Profile Settings:\nState ON\nPublic Profile Settings:\nState ON\n", smb_inbound_allowed=False)
+    findings = evaluate_endpoint_posture(entries, firewall_info=fw_on, host_label="soc-endpoint")
+    by_rule = {f.rule_id: f for f in findings}
+
+    assert by_rule["AEGIS-HOST-FW-PROTECTED-445"].severity.value == "INFO"
+    assert "redis-server.exe [PID 2140]" in by_rule["AEGIS-HOST-6379"].title
+    assert by_rule["AEGIS-HOST-EDR-001"].severity.value == "CRITICAL"  # nc.exe bind shell
+    assert by_rule["AEGIS-HOST-EDR-002"].severity.value == "CRITICAL"  # cmd.exe reverse shell
+    assert by_rule["AEGIS-HOST-C2-4444"].severity.value == "CRITICAL"  # Metasploit 4444 port
+
+    # Case B: Firewall turned OFF on Public profile -> triggers AEGIS-HOST-FW-001 (HIGH)
+    fw_off = parse_firewall_status("Public Profile Settings:\nState OFF\n", smb_inbound_allowed=False)
+    findings_fw_off = evaluate_endpoint_posture([], firewall_info=fw_off, host_label="soc-endpoint")
+    assert any(f.rule_id == "AEGIS-HOST-FW-001" for f in findings_fw_off)
 
 
 def test_headers_engine_audits_tls_headers_banners_and_cookies() -> None:
