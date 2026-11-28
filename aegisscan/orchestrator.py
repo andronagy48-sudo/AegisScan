@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from aegisscan.engines.config_engine import scan_file_config
@@ -93,8 +93,9 @@ def run_scan(
             all_findings.extend(file_findings)
             all_deps.extend(file_deps)
 
+    scan_warnings: list[str] = []
     if EngineCategory.SCA in engines and all_deps:
-        all_findings.extend(scan_dependencies_sca(all_deps, offline=offline))
+        all_findings.extend(scan_dependencies_sca(all_deps, offline=offline, warnings_out=scan_warnings))
 
     # Deduplicate and sort by severity descending, then path & line
     deduped: dict[str, Finding] = {}
@@ -109,9 +110,10 @@ def run_scan(
     elapsed = time.perf_counter() - start
     return ScanReport(
         target_path=str(target),
-        scanned_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        scanned_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         duration_seconds=elapsed,
         files_scanned=len(files),
         findings=sorted_findings,
         engines_enabled=sorted(e.value for e in engines),
+        warnings=scan_warnings,
     )
