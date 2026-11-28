@@ -325,6 +325,7 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.output_dir),
             sources,
             nvd_api_key=args.nvd_api_key,
+            log=lambda msg: print(msg, flush=True),
         )
         clear_caches()
         clear_threat_intel_caches()

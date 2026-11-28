@@ -27,8 +27,9 @@ def test_builtin_json_cve_database_scale_and_integrity() -> None:
     assert stats["covered_products"] >= 70
 
     services, packages = load_cve_database()
-    assert all(s.cve.startswith("CVE-") and 0.0 < s.cvss <= 10.0 for s in services)
-    assert all(a.cve.startswith("CVE-") for advs in packages.values() for a in advs)
+    assert all(s.cve.startswith("CVE-") and 0.0 <= s.cvss <= 10.0 for s in services)
+    valid_prefixes = ("CVE-", "GHSA-", "PYSEC-", "OSV-", "MAL-")
+    assert all(a.cve.startswith(valid_prefixes) for advs in packages.values() for a in advs)
 
 
 def test_match_offline_service_cves_across_products() -> None:

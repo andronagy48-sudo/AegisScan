@@ -488,11 +488,20 @@ def _fetch_nvd_services(
     failed_queries = 0
     skipped_wildcards = 0
 
+    total_cpes = sum(1 + len(EXTRA_CPES.get(k, [])) for k in CPE_PRODUCT_MAP)
+    log(
+        f"NVD: querying {total_cpes} CPEs across {len(CPE_PRODUCT_MAP)} products "
+        f"(delay={delay:.1f}s/req; pass --nvd-api-key for faster sync)..."
+    )
+    cpe_idx = 0
+
     for prod_key, primary_cpe in CPE_PRODUCT_MAP.items():
         display_name = display_map.get(prod_key, prod_key)
         cpes = [primary_cpe, *EXTRA_CPES.get(prod_key, [])]
 
         for part, vendor, cpe_prod in cpes:
+            cpe_idx += 1
+            log(f"  NVD [{cpe_idx}/{total_cpes}] {display_name} ({vendor}:{cpe_prod})...")
             start_index = 0
             while True:
                 if request_count > 0:
@@ -748,12 +757,15 @@ def _fetch_osv_packages(
     """Query OSV.dev /v1/query for every tracked (ecosystem, package) pair."""
     targets = _build_osv_package_list(existing_db, extra_packages)
     headers = {"Content-Type": "application/json"}
+    log(f"OSV: querying {len(targets)} PyPI & npm packages...")
 
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
     succeeded = 0
     failed = 0
 
-    for ecosystem, pkg_name in targets:
+    for idx, (ecosystem, pkg_name) in enumerate(targets, start=1):
+        if idx == 1 or idx % 25 == 0 or idx == len(targets):
+            log(f"  OSV [{idx}/{len(targets)}] {ecosystem}/{pkg_name}...")
         page_token: str | None = None
         while True:
             body_obj: dict[str, Any] = {"package": {"name": pkg_name, "ecosystem": ecosystem}}

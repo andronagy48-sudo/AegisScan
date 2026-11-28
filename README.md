@@ -1,6 +1,8 @@
 # Khopesh
 
 [![CI](https://github.com/andronagy48-sudo/Khopesh/actions/workflows/ci.yml/badge.svg)](https://github.com/andronagy48-sudo/Khopesh/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/khopesh-sec)](https://pypi.org/project/khopesh-sec/)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Khopesh%20Action-22c55e)](https://github.com/marketplace/actions/khopesh-security-scanner)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![Engines](https://img.shields.io/badge/engines-9%20NetSec%20%26%20AppSec-8b5cf6)](#nine-detection-engines)
 [![SARIF](https://img.shields.io/badge/output-SARIF%202.1.0%20%7C%20CycloneDX%201.5%20%7C%20HTML-0ea5e9)](#)
@@ -57,6 +59,12 @@ Full methodology, corpus fixtures, known biases, and miss/FP breakdowns are publ
 ## Quick Start
 
 ### Installation
+
+```bash
+pip install khopesh-sec
+```
+
+Or install from source for development:
 
 ```bash
 git clone https://github.com/andronagy48-sudo/Khopesh.git

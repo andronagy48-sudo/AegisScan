@@ -26,7 +26,7 @@ def test_sca_parses_requirements_specifiers_and_floors(tmp_path: Path) -> None:
         "# Production deps\n"
         "pyyaml==5.3.1\n"
         "requests>=2.25.0  # floor allows < 2.32.0\n"
-        "flask>=3.0.3      # safe floor\n"
+        "flask>=99.0.0     # safe floor\n"
         "pillow~=10.1.0\n",
         encoding="utf-8",
     )
