@@ -9,7 +9,7 @@ import re
 import subprocess
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from aegisscan.models import EngineCategory, Finding, ScanReport, Severity
@@ -467,7 +467,7 @@ def audit_local_host() -> ScanReport:
 
     return ScanReport(
         target_path=f"local-host://{host_name}",
-        scanned_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        scanned_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         duration_seconds=time.perf_counter() - start,
         files_scanned=len(entries),
         findings=findings,
